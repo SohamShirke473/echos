@@ -2,6 +2,10 @@
   "context_servers": {
     "clerk": {
       "url": "https://mcp.clerk.com/mcp"
+    },
+    "drizzle": {
+      "command": "bun",
+      "args": ["run", "drizzle-kit", "mcp"]
     }
   }
 }

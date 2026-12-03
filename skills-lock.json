@@ -24,6 +24,11 @@
       "source": "clerk/skills",
       "sourceType": "github"
     },
+    "drizzle": {
+      "computedHash": "c91331769b0cf9a9f5592d9ea5cf0998fdfcd81c4ed1fb0d8784ada819a797e9",
+      "source": "./node_modules/drizzle-kit/skills",
+      "sourceType": "local"
+    },
     "shadcn": {
       "commit": "c1ead5c92572ce6e95dc7bb3221feaf2b3aa59a7",
       "computedHash": "388962d16c7a4f13aaeee0d8f128e50a87df8553d42ef7988c39c0e1c74a40e8",

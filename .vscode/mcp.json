@@ -3,6 +3,12 @@
     "clerk": {
       "type": "http",
       "url": "https://mcp.clerk.com/mcp"
+    },
+    "drizzle": {
+      "type": "stdio",
+      "command": "bun",
+      "args": ["run", "drizzle-kit", "mcp"],
+      "cwd": "${workspaceFolder}"
     }
   }
 }
