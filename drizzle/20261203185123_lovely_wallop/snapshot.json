@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6057ac04-ed71-4f7b-bbea-00a5af40febf",
+  "prevIds": [
+    "59109f60-f6ff-4ee3-ae84-166ddaefc28b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bots",
+        "instructions"
+      ],
+      "writes": [
+        "s|col|public.bots.instructions",
+        "n|col|public.bots.instructions",
+        "e|col|public.bots.instructions"
+      ],
+      "reads": [
+        "n|tbl|public.bots",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "instructions",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "bots" ADD COLUMN "job" text DEFAULT '' NOT NULL;

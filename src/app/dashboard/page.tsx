@@ -1,0 +1,63 @@
+import { randomUUID } from "node:crypto";
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { BotDialog } from "@/components/bot-dialog";
+import { ChatAvatar } from "@/components/chatAvatar";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+
+export const metadata: Metadata = {
+  title: "Dashboard | Echos",
+};
+
+async function RefreshingChatAvatar() {
+  await connection();
+
+  return <ChatAvatar seed={randomUUID()} className="size-12 rounded-lg" />;
+}
+
+export default function DashboardPage() {
+  return (
+    <main className="dashboard-canvas flex min-h-svh flex-1 items-center justify-center px-6 py-8">
+      <Empty className="gap-4 px-0 py-0">
+        <EmptyHeader className="max-w-lg gap-3">
+          <EmptyMedia className="mb-0">
+            <div className="dashboard-avatar-tile flex size-20 items-center justify-center rounded-2xl bg-card">
+              <Suspense
+                fallback={
+                  <ChatAvatar
+                    seed="dashboard-avatar"
+                    className="size-12 rounded-lg"
+                  />
+                }
+              >
+                <RefreshingChatAvatar />
+              </Suspense>
+            </div>
+          </EmptyMedia>
+          <EmptyTitle
+            role="heading"
+            aria-level={1}
+            className="text-[1.75rem] leading-9 font-semibold tracking-tight"
+          >
+            Meet your first bot
+          </EmptyTitle>
+          <EmptyDescription className="max-w-md text-base leading-relaxed">
+            Every bot gets its own personality, memory, and face. Spin one up
+            and start the conversation.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent className="max-w-none">
+          <BotDialog />
+        </EmptyContent>
+      </Empty>
+    </main>
+  );
+}

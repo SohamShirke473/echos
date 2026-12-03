@@ -1,4 +1,4 @@
-import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import {
   createInsertSchema,
   createSelectSchema,
@@ -6,6 +6,7 @@ import {
 } from "drizzle-orm/zod";
 import { nanoid } from "nanoid";
 import type * as z from "zod";
+import { botFormSchema } from "../../lib/bot-input";
 
 export const bots = pgTable(
   "bots",
@@ -15,7 +16,9 @@ export const bots = pgTable(
       .$defaultFn(() => nanoid()),
     userId: text("user_id").notNull(),
     name: text("name").notNull(),
-    avatar: text("avatar").notNull(),
+    job: text("job").notNull().default(""),
+    avatar: integer("avatar").notNull(),
+    instructions: text("instructions").notNull().default(""),
     memory: text("memory").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -31,21 +34,28 @@ export const bots = pgTable(
 export const insertBotSchema = createInsertSchema(bots, {
   userId: (schema) => schema.min(1),
   name: (schema) => schema.trim().min(1),
-  avatar: (schema) => schema.trim().min(1),
+  job: (schema) => schema.trim().min(1),
+  avatar: (schema) => schema.int().min(1).max(12),
+  instructions: (schema) => schema.trim().max(2000),
 });
 
 export const selectBotSchema = createSelectSchema(bots);
 
-export const createBotInputSchema = insertBotSchema.omit({
-  id: true,
-  userId: true,
-  createdAt: true,
-  updatedAt: true,
-});
+export const createBotInputSchema = insertBotSchema
+  .omit({
+    id: true,
+    userId: true,
+    createdAt: true,
+    updatedAt: true,
+    memory: true,
+  })
+  .extend(botFormSchema.shape);
 
 export const updateBotSchema = createUpdateSchema(bots, {
   name: (schema) => schema.trim().min(1),
-  avatar: (schema) => schema.trim().min(1),
+  job: (schema) => schema.trim().min(1),
+  avatar: (schema) => schema.int().min(1).max(12),
+  instructions: (schema) => schema.trim().max(2000),
 }).omit({
   id: true,
   userId: true,

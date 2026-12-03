@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5a73b09b-3740-405f-8342-7166d34c7343",
+  "prevIds": [
+    "9446d0a7-5ced-441a-a8b7-b75a670cc73d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bots",
+        "job"
+      ],
+      "writes": [
+        "s|col|public.bots.job",
+        "n|col|public.bots.job",
+        "e|col|public.bots.job"
+      ],
+      "reads": [
+        "n|tbl|public.bots",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bots",
+        "name": "job",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

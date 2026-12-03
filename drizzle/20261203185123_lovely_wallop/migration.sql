@@ -1,0 +1,1 @@
+ALTER TABLE "bots" ADD COLUMN "instructions" text DEFAULT '' NOT NULL;

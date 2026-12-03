@@ -1,0 +1,1 @@
+ALTER TABLE "bots" ALTER COLUMN "avatar" SET DATA TYPE integer USING "avatar"::integer;

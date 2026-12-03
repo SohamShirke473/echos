@@ -50,8 +50,6 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -82,6 +80,14 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --dashboard-glow-blue: oklch(0.91 0.055 260 / 0.48);
+  --dashboard-glow-lavender: oklch(0.93 0.05 280 / 0.42);
+  --dashboard-shadow-tile: 0 18px 40px -24px oklch(0.22 0.04 270 / 0.26);
+  --dashboard-shadow-action:
+    0 -2px 8px -6px oklch(0.22 0.04 270 / 0.14),
+    0 8px 22px -12px oklch(0.22 0.04 270 / 0.28);
 }
 
 .dark {
@@ -116,6 +122,46 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+.dashboard-canvas {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(
+      ellipse 42% 50% at 0% 100%,
+      var(--dashboard-glow-blue),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 40% 46% at 100% 0%,
+      var(--dashboard-glow-lavender),
+      transparent 72%
+    );
+}
+
+.dark .dashboard-canvas {
+  background-image: none;
+}
+
+.dashboard-avatar-tile {
+  box-shadow: var(--dashboard-shadow-tile);
+}
+
+.dashboard-create-button {
+  box-shadow: var(--dashboard-shadow-action);
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.dashboard-create-button:hover {
+  box-shadow:
+    0 -2px 8px -6px oklch(0.22 0.04 270 / 0.14),
+    0 10px 24px -12px oklch(0.22 0.04 270 / 0.32);
+}
+
+.dashboard-create-button:active {
+  transform: translateY(1px);
 }
 
 @layer base {
