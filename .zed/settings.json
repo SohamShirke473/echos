@@ -1,0 +1,7 @@
+{
+  "context_servers": {
+    "clerk": {
+      "url": "https://mcp.clerk.com/mcp"
+    }
+  }
+}

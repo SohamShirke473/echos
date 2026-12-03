@@ -1,0 +1,36 @@
+{
+  "skills": {
+    "clerk-cli": {
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "computedHash": "07301cc5c51149319c570fe03190295ddf559adcde445316bc240c03ee3aaae2",
+      "installMode": "copy",
+      "skillPath": "skills/clerk-cli/SKILL.md",
+      "source": "clerk/skills",
+      "sourceType": "github"
+    },
+    "clerk-nextjs-patterns": {
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "computedHash": "5775102acceae0b132c1818a51147623da645880aa27ee2d9e3aa2a6358af357",
+      "installMode": "copy",
+      "skillPath": "skills/clerk-nextjs-patterns/SKILL.md",
+      "source": "clerk/skills",
+      "sourceType": "github"
+    },
+    "clerk-setup": {
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "computedHash": "cc1735ea082f7fed9a14bae11ed89650e42f5b34d21b05c34f048b67852d064c",
+      "installMode": "copy",
+      "skillPath": "skills/clerk-setup/SKILL.md",
+      "source": "clerk/skills",
+      "sourceType": "github"
+    },
+    "shadcn": {
+      "commit": "c1ead5c92572ce6e95dc7bb3221feaf2b3aa59a7",
+      "computedHash": "388962d16c7a4f13aaeee0d8f128e50a87df8553d42ef7988c39c0e1c74a40e8",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
