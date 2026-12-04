@@ -25,6 +25,7 @@ export function SidebarCreateMenu() {
               variant="ghost"
               size="icon"
               aria-label="Create"
+              title="Create"
               className="rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             />
           }

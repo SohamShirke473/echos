@@ -70,11 +70,14 @@ export function ChatSearchDialog({ chats }: ChatSearchDialogProps) {
             <SidebarMenuItem>
               <SidebarMenuButton
                 aria-label="Search chats"
+                tooltip="Search chats"
                 onClick={() => setOpen(true)}
               >
                 <SearchIcon aria-hidden="true" />
-                <span>Search chats</span>
-                <kbd className="ml-auto rounded border border-sidebar-border px-1.5 py-0.5 text-[10px] font-medium text-sidebar-foreground/60">
+                <span className="group-data-[collapsible=icon]:hidden">
+                  Search chats
+                </span>
+                <kbd className="ml-auto rounded border border-sidebar-border px-1.5 py-0.5 text-[10px] font-medium text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
                   ⌘ / Ctrl K
                 </kbd>
               </SidebarMenuButton>
