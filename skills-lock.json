@@ -36,6 +36,76 @@
       "source": "./node_modules/drizzle-kit/skills",
       "sourceType": "local"
     },
+    "inngest-agent-evals": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "969343b5413a7a85368457d37c7dfb58f9d36239d009f3e13bd208e8e62915af",
+      "skillPath": "skills/inngest-agent-evals/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-agents": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "344dc61ec964349159d208a4d0675a62d04258733002a212496645fc47c8345f",
+      "skillPath": "skills/inngest-agents/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-api": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "ad17fd82aa8f2ab9ff7dc6616587cf7852376f7d11768267b5d2b97f3d7c96d9",
+      "skillPath": "skills/inngest-api/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-durable-functions": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "92fd58461d54e7a95788799addae49a6488cafb6ba19dfb1341fc19245a0b483",
+      "skillPath": "skills/inngest-durable-functions/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-events": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "1015324f8181e2548eacd5070b677355e0fd3432c411cb339dd63521b0fefe8e",
+      "skillPath": "skills/inngest-events/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-flow-control": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "5d500fb080d833890ba2a1e32008979a2bb3fe649523b59b0eeed4f9896f7a50",
+      "skillPath": "skills/inngest-flow-control/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-middleware": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "10c4197e9b1e6598212e94ed2d0892145c5ada5966721f8b65758e1530c469c6",
+      "skillPath": "skills/inngest-middleware/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-realtime": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "a7c5681125764c7d9637bebd42fcf4bca6f18d6410b98b295b2b99fe87a8ca2d",
+      "skillPath": "skills/inngest-realtime/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-setup": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "9b8d28447e175ec5390af8e5aecf422df2481dfc77a3c13f038c77f43fbac0e6",
+      "skillPath": "skills/inngest-setup/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-steps": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "72f68b1f01e081eadbee562afdbc1c0dd987cdb9c944baecb21e6dc100e5e7c0",
+      "skillPath": "skills/inngest-steps/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
     "shadcn": {
       "commit": "c1ead5c92572ce6e95dc7bb3221feaf2b3aa59a7",
       "computedHash": "388962d16c7a4f13aaeee0d8f128e50a87df8553d42ef7988c39c0e1c74a40e8",

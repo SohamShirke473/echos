@@ -117,6 +117,25 @@ export function Chat({ chat, initialMessages }: ChatProps) {
     [sendMessage],
   );
 
+  const handleStop = useCallback(() => {
+    const lastMessage = messages.at(-1);
+    const assistantMessageId =
+      lastMessage?.role === "assistant" ? lastMessage.id : undefined;
+
+    stop();
+
+    void fetch("/api/chat/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chatId: chat.id,
+        assistantMessageId,
+      }),
+    }).catch(() => {
+      // The local stream is already stopped; cancellation is best effort.
+    });
+  }, [chat.id, messages, stop]);
+
   const isBusy = status === "submitted" || status === "streaming";
   const lastMessage = messages.at(-1);
   const showThinkingPlaceholder = isBusy && lastMessage?.role !== "assistant";
@@ -173,7 +192,7 @@ export function Chat({ chat, initialMessages }: ChatProps) {
         status={status}
         error={error}
         onSend={handleSend}
-        onStop={stop}
+        onStop={handleStop}
         onClearError={clearError}
       />
     </div>

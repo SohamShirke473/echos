@@ -1,25 +1,23 @@
 import { auth } from "@clerk/nextjs/server";
 import {
-  convertToModelMessages,
+  createUIMessageStream,
   createUIMessageStreamResponse,
   isTextUIPart,
-  streamText,
-  toUIMessageStream,
   type UIMessage,
+  type UIMessageChunk,
   validateUIMessages,
 } from "ai";
+import { subscribe } from "inngest/realtime";
 import { nanoid } from "nanoid";
-import {
-  type ChatWithBot,
-  getChatWithBot,
-  getMessagesByChatId,
-  insertChatMessage,
-  touchChat,
-} from "@/features/chats/data";
+import { getChatWithBot } from "@/features/chats/data";
 import { chatIdSchema } from "@/features/chats/schema";
-import { nvidiaModels } from "@/lib/ai";
+import { type ChatRunStatus, chatRunChannel } from "@/inngest/channels";
+import { inngest } from "@/inngest/client";
+import { chatMessageSent } from "@/inngest/events";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
+
+const STREAM_TIMEOUT_MS = 5.5 * 60 * 1000;
 
 function getMessageText(message: UIMessage): string {
   return message.parts
@@ -27,20 +25,6 @@ function getMessageText(message: UIMessage): string {
     .map((part) => part.text)
     .join(" ")
     .trim();
-}
-
-function buildInstructions(chat: ChatWithBot): string {
-  return [
-    `You are ${chat.bot.name}, a personal assistant bot in Echos.`,
-    chat.bot.job ? `Your role: ${chat.bot.job}.` : "",
-    chat.bot.instructions
-      ? `Instructions from your owner:\n${chat.bot.instructions}`
-      : "",
-    chat.bot.memory ? `Things you remember:\n${chat.bot.memory}` : "",
-    "You are in a private one-on-one chat with your owner. Stay in character, be warm and concise, and use Markdown when it makes the answer easier to read.",
-  ]
-    .filter(Boolean)
-    .join("\n\n");
 }
 
 export async function POST(request: Request) {
@@ -84,70 +68,187 @@ export async function POST(request: Request) {
     return new Response("A user message is required", { status: 400 });
   }
 
-  const previousMessages = await getMessagesByChatId(chat.id);
-  const messages = [...previousMessages, userMessage];
-
-  try {
-    await insertChatMessage({
-      chatId: chat.id,
-      botId: chat.bot.id,
-      userId,
-      message: userMessage,
-    });
-    await touchChat({
-      chatId: chat.id,
-      userId,
-      preview: getMessageText(userMessage),
-    });
-  } catch (error) {
-    console.error("Failed to save user message", error);
-    return new Response("Could not save message", { status: 500 });
-  }
-
-  const result = streamText({
-    model: nvidiaModels.minimaxM31Flash,
-    instructions: buildInstructions(chat),
-    messages: await convertToModelMessages(messages),
+  const assistantMessageId = nanoid();
+  const channel = chatRunChannel({
+    chatId: chat.id,
+    messageId: assistantMessageId,
   });
 
-  result.consumeStream({
+  const stream = createUIMessageStream({
+    execute: async ({ writer }) => {
+      writer.write({ type: "start", messageId: assistantMessageId });
+
+      let closeSubscription: (() => void) | undefined;
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      let resolveAbort: (() => void) | undefined;
+      let finished = false;
+      let clientAborted = false;
+      let timedOut = false;
+      let finishChunk: UIMessageChunk | undefined;
+
+      const abortPromise = new Promise<"aborted">((resolve) => {
+        resolveAbort = () => resolve("aborted");
+
+        if (request.signal.aborted) {
+          resolveAbort();
+          return;
+        }
+
+        request.signal.addEventListener("abort", resolveAbort, { once: true });
+      });
+
+      const timeoutPromise = new Promise<"timeout">((resolve) => {
+        timeoutId = setTimeout(() => {
+          timedOut = true;
+          resolve("timeout");
+        }, STREAM_TIMEOUT_MS);
+      });
+
+      try {
+        const subscription = await subscribe({
+          app: inngest,
+          channel,
+          topics: ["chunk", "status"] as const,
+        });
+
+        closeSubscription = () => subscription.close("chat route finished");
+
+        if (request.signal.aborted) {
+          clientAborted = true;
+          return;
+        }
+
+        const reader = subscription.getJsonStream().getReader();
+
+        await inngest.send(
+          chatMessageSent.create(
+            {
+              chatId: chat.id,
+              userId,
+              assistantMessageId,
+              message: userMessage,
+            },
+            { id: `chat-message-${assistantMessageId}` },
+          ),
+        );
+
+        while (true) {
+          const next = await Promise.race([
+            reader.read(),
+            abortPromise,
+            timeoutPromise,
+          ]);
+
+          if (next === "aborted") {
+            clientAborted = true;
+            break;
+          }
+
+          if (next === "timeout") {
+            break;
+          }
+
+          const { done, value: message } = next;
+
+          if (done) {
+            break;
+          }
+
+          if (message.topic === "chunk") {
+            const chunk = message.data as { chunk: UIMessageChunk };
+
+            // Wait for the run to persist the assistant message before
+            // completing the UI stream, so a refetch can't race the save.
+            if (chunk.chunk.type === "finish") {
+              finishChunk = chunk.chunk;
+              continue;
+            }
+
+            writer.write(chunk.chunk);
+
+            continue;
+          }
+
+          if (message.topic !== "status") {
+            continue;
+          }
+
+          const status = message.data as ChatRunStatus;
+
+          if (status.type === "run.failed") {
+            writer.write({
+              type: "error",
+              errorText: status.error ?? "The bot couldn't respond.",
+            });
+            writer.write({ type: "finish" });
+            finished = true;
+            break;
+          }
+
+          if (status.type === "run.cancelled") {
+            writer.write({ type: "abort" });
+            finished = true;
+            break;
+          }
+
+          if (status.type === "run.completed") {
+            writer.write(finishChunk ?? { type: "finish" });
+            finished = true;
+            break;
+          }
+        }
+
+        if (clientAborted || timedOut) {
+          try {
+            await reader.cancel("chat route stopped reading");
+          } catch {
+            // The subscription is closed in the finally block.
+          }
+        }
+
+        reader.releaseLock();
+
+        if (clientAborted) {
+          return;
+        }
+
+        if (!finished) {
+          writer.write({
+            type: "error",
+            errorText: timedOut
+              ? "The bot took too long to respond. Please try again."
+              : "The connection to the bot closed before the response finished.",
+          });
+          writer.write({ type: "finish" });
+        }
+      } catch (error) {
+        if (clientAborted || request.signal.aborted) {
+          return;
+        }
+
+        console.error("Chat stream failed", error);
+        writer.write({
+          type: "error",
+          errorText: "The bot couldn't respond. Please try again.",
+        });
+        writer.write({ type: "finish" });
+      } finally {
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+        }
+
+        if (resolveAbort) {
+          request.signal.removeEventListener("abort", resolveAbort);
+        }
+
+        closeSubscription?.();
+      }
+    },
     onError: (error) => {
-      console.error("Chat stream failed", error);
+      console.error("Chat UI stream failed", error);
+      return "The bot couldn't respond. Please try again.";
     },
   });
 
-  return createUIMessageStreamResponse({
-    stream: toUIMessageStream({
-      stream: result.stream,
-      originalMessages: messages,
-      generateMessageId: () => nanoid(),
-      sendReasoning: true,
-      onError: (error) => {
-        console.error("Chat response failed", error);
-        return "The bot couldn't respond. Please try again.";
-      },
-      onEnd: async ({ responseMessage }) => {
-        try {
-          await insertChatMessage({
-            chatId: chat.id,
-            botId: chat.bot.id,
-            userId,
-            message: responseMessage,
-          });
-
-          const preview = getMessageText(responseMessage);
-
-          if (preview) {
-            await touchChat({
-              chatId: chat.id,
-              userId,
-              preview,
-            });
-          }
-        } catch (error) {
-          console.error("Failed to save assistant message", error);
-        }
-      },
-    }),
-  });
+  return createUIMessageStreamResponse({ stream });
 }
