@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle, Plus, Shuffle } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { createBot } from "@/actions/bot";
 import { ChatAvatar } from "@/components/chatAvatar";
@@ -69,8 +69,19 @@ const initialValues: BotFormValues = {
   instructions: "",
 };
 
-export function BotDialog() {
-  const [open, setOpen] = useState(false);
+type BotDialogProps = {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: ReactNode;
+};
+
+export function BotDialog({
+  open: controlledOpen,
+  onOpenChange,
+  trigger,
+}: BotDialogProps = {}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const form = useForm<BotFormValues>({
@@ -79,14 +90,22 @@ export function BotDialog() {
   });
   const avatarId = form.watch("avatar");
 
-  function handleOpenChange(nextOpen: boolean) {
-    setOpen(nextOpen);
-
-    if (nextOpen) {
-      form.reset({ ...initialValues, avatar: getRandomBotAvatarId() });
-      setSelectedTemplate(null);
-      setActionError(null);
+  useEffect(() => {
+    if (!open) {
+      return;
     }
+
+    form.reset({ ...initialValues, avatar: getRandomBotAvatarId() });
+    setSelectedTemplate(null);
+    setActionError(null);
+  }, [open, form]);
+
+  function setOpen(nextOpen: boolean) {
+    if (controlledOpen === undefined) {
+      setInternalOpen(nextOpen);
+    }
+
+    onOpenChange?.(nextOpen);
   }
 
   function chooseTemplate(template: (typeof templates)[number]) {
@@ -121,19 +140,23 @@ export function BotDialog() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="lg"
-            className="dashboard-create-button h-10 w-48 justify-center rounded-full bg-background px-4 hover:bg-background"
-          />
-        }
-      >
-        <Plus aria-hidden="true" data-icon="inline-start" />
-        Create a new bot
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={setOpen}>
+      {trigger === undefined ? (
+        <DialogTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="lg"
+              className="dashboard-create-button h-10 w-48 justify-center rounded-full bg-background px-4 hover:bg-background"
+            />
+          }
+        >
+          <Plus aria-hidden="true" data-icon="inline-start" />
+          Create a new bot
+        </DialogTrigger>
+      ) : (
+        trigger
+      )}
       <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
         <DialogHeader className="px-6 pt-6 pb-4 text-left">
           <DialogTitle className="text-xl font-semibold tracking-tight">

@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T17:45:11Z",
+  "title": "Design System: Echos",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Open Canvas",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": ["oklch(0.15 0 0)", "oklch(0.3 0 0)", "oklch(0.45 0 0)", "oklch(0.6 0 0)", "oklch(0.72 0 0)", "oklch(0.84 0 0)", "oklch(0.93 0 0)", "oklch(1 0 0)"]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(0.145 0 0)",
+        "tonalRamp": ["oklch(0.145 0 0)", "oklch(0.24 0 0)", "oklch(0.34 0 0)", "oklch(0.46 0 0)", "oklch(0.58 0 0)", "oklch(0.7 0 0)", "oklch(0.84 0 0)", "oklch(0.96 0 0)"]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Action Ink",
+        "canonical": "oklch(0.205 0 0)",
+        "tonalRamp": ["oklch(0.18 0 0)", "oklch(0.27 0 0)", "oklch(0.36 0 0)", "oklch(0.46 0 0)", "oklch(0.57 0 0)", "oklch(0.69 0 0)", "oklch(0.82 0 0)", "oklch(0.95 0 0)"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Soft Neutral",
+        "canonical": "oklch(0.97 0 0)",
+        "tonalRamp": ["oklch(0.2 0 0)", "oklch(0.34 0 0)", "oklch(0.48 0 0)", "oklch(0.62 0 0)", "oklch(0.74 0 0)", "oklch(0.84 0 0)", "oklch(0.92 0 0)", "oklch(0.97 0 0)"]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Secondary Copy",
+        "canonical": "oklch(0.556 0 0)",
+        "tonalRamp": ["oklch(0.18 0 0)", "oklch(0.28 0 0)", "oklch(0.38 0 0)", "oklch(0.48 0 0)", "oklch(0.58 0 0)", "oklch(0.68 0 0)", "oklch(0.8 0 0)", "oklch(0.93 0 0)"]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Fine Divider",
+        "canonical": "oklch(0.922 0 0)",
+        "tonalRamp": ["oklch(0.2 0 0)", "oklch(0.34 0 0)", "oklch(0.48 0 0)", "oklch(0.62 0 0)", "oklch(0.74 0 0)", "oklch(0.84 0 0)", "oklch(0.92 0 0)", "oklch(0.98 0 0)"]
+      },
+      "blue-glow": {
+        "role": "neutral",
+        "displayName": "Cool Blue Edge Light",
+        "canonical": "oklch(0.91 0.055 260 / 0.48)",
+        "tonalRamp": ["oklch(0.2 0.02 260)", "oklch(0.32 0.03 260)", "oklch(0.44 0.04 260)", "oklch(0.56 0.05 260)", "oklch(0.68 0.055 260)", "oklch(0.78 0.055 260)", "oklch(0.86 0.055 260)", "oklch(0.94 0.03 260)"]
+      },
+      "lavender-glow": {
+        "role": "neutral",
+        "displayName": "Soft Lavender Edge Light",
+        "canonical": "oklch(0.93 0.05 280 / 0.42)",
+        "tonalRamp": ["oklch(0.2 0.02 280)", "oklch(0.32 0.03 280)", "oklch(0.44 0.04 280)", "oklch(0.56 0.05 280)", "oklch(0.68 0.055 280)", "oklch(0.78 0.055 280)", "oklch(0.86 0.05 280)", "oklch(0.95 0.03 280)"]
+      }
+    },
+    "typographyMeta": {
+      "heading": {
+        "displayName": "Inter Heading",
+        "purpose": "First-run and page-level headings."
+      },
+      "body": {
+        "displayName": "Inter Body",
+        "purpose": "Readable assistant descriptions and supporting copy."
+      }
+    },
+    "shadows": [
+      {
+        "name": "assistant-tile",
+        "value": "0 18px 40px -24px oklch(0.22 0.04 270 / 0.26)",
+        "purpose": "Lift the bot identity tile gently from the canvas."
+      },
+      {
+        "name": "create-action",
+        "value": "0 -2px 8px -6px oklch(0.22 0.04 270 / 0.14), 0 8px 22px -12px oklch(0.22 0.04 270 / 0.28)",
+        "purpose": "Give the create pill a soft, low-contrast affordance."
+      }
+    ],
+    "motion": [
+      {
+        "name": "action-feedback",
+        "value": "160ms ease",
+        "purpose": "Subtle shadow response on hover and a one-pixel press on activation."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Create Assistant Button",
+      "kind": "button",
+      "refersTo": "assistant-create-button",
+      "description": "Compact, centered pill action for creating the first assistant.",
+      "html": "<button class=\"ds-create-button\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M12 5v14M5 12h14\" /></svg><span>Create a new bot</span></button>",
+      "css": ".ds-create-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 192px; height: 40px; padding: 0 16px; border: 0; border-radius: 9999px; background: var(--background); color: var(--foreground); box-shadow: 0 -2px 8px -6px oklch(0.22 0.04 270 / 0.14), 0 8px 22px -12px oklch(0.22 0.04 270 / 0.28); font: 500 14px/1.25 Inter, Arial, sans-serif; cursor: pointer; transition: box-shadow 160ms ease, transform 160ms ease; } .ds-create-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; } .ds-create-button:hover { box-shadow: 0 -2px 8px -6px oklch(0.22 0.04 270 / 0.14), 0 10px 24px -12px oklch(0.22 0.04 270 / 0.32); } .ds-create-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; } .ds-create-button:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "First Assistant Empty State",
+      "kind": "custom",
+      "refersTo": "assistant-avatar-tile",
+      "description": "An unboxed, centered onboarding state that gives the bot's face the first visual beat.",
+      "html": "<section class=\"ds-empty-state\"><div class=\"ds-empty-state__avatar\"><img src=\"/favicon.ico\" alt=\"\" /></div><h1>Meet your first bot</h1><p>Every bot gets its own personality, memory, and face. Spin one up and start the conversation.</p></section>",
+      "css": ".ds-empty-state { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 512px; text-align: center; } .ds-empty-state__avatar { display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; border-radius: 18px; background: var(--background); box-shadow: 0 18px 40px -24px oklch(0.22 0.04 270 / 0.26); } .ds-empty-state__avatar img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; } .ds-empty-state h1 { margin: 0; color: var(--foreground); font: 600 28px/1.25 Inter, Arial, sans-serif; letter-spacing: -0.025em; } .ds-empty-state p { max-width: 448px; margin: 0; color: var(--muted-foreground); font: 400 16px/1.5 Inter, Arial, sans-serif; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quietly Alive Desk",
+    "overview": "Echos is a calm place to meet an LLM-powered personal assistant. Bots are distinct companions with their own personality, memory, and face; the interface gives those identities room to lead instead of surrounding them with dashboard chrome. The visual reference sets a bright, open canvas, a small friendly avatar, crisp dark type, and cool blue-lavender light at the far edges. Controls feel compact and soft, not oversized or heavily outlined.",
+    "keyCharacteristics": [
+      "Spacious, centered compositions with a clear focal point.",
+      "Near-white surfaces with restrained cool color at the canvas edges.",
+      "Friendly bot identity paired with precise, low-noise interface controls."
+    ],
+    "rules": [
+      {
+        "name": "Color-at-the-Edges Rule",
+        "body": "Keep the center behind assistant content clear; place the cool blue and lavender wash at the outer corners, never behind the main copy.",
+        "section": "colors"
+      },
+      {
+        "name": "One-Scale-Step Rule",
+        "body": "Keep the CTA visually subordinate to the bot heading; do not enlarge button text to make the action feel important.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do center the avatar, copy, and create action on one shared vertical axis.",
+      "Do use the cool corner wash sparingly, leaving the message area bright and calm.",
+      "Do keep assistant faces visually distinct from generic product icons as real bot assets become available."
+    ],
+    "donts": [
+      "Don't show the landing header on the dashboard.",
+      "Don't use a thick outlined or oversized CTA for the first-bot action.",
+      "Don't add the sidebar, conversation list, or composer as part of this empty-state task."
+    ]
+  }
+}

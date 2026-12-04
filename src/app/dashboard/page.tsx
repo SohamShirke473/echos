@@ -25,7 +25,7 @@ async function RefreshingChatAvatar() {
 
 export default function DashboardPage() {
   return (
-    <main className="dashboard-canvas flex min-h-svh flex-1 items-center justify-center px-6 py-8">
+    <section className="dashboard-canvas flex min-h-svh flex-1 items-center justify-center px-6 py-8">
       <Empty className="gap-4 px-0 py-0">
         <EmptyHeader className="max-w-lg gap-3">
           <EmptyMedia className="mb-0">
@@ -58,6 +58,6 @@ export default function DashboardPage() {
           <BotDialog />
         </EmptyContent>
       </Empty>
-    </main>
+    </section>
   );
 }
