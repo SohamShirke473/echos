@@ -13,7 +13,9 @@
       "!.next",
       "!dist",
       "!build",
-      "!.agents/skills"
+      "!.agents",
+      "!.impeccable",
+      "!drizzle"
     ]
   },
   "formatter": {
