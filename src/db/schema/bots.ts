@@ -1,4 +1,12 @@
-import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 import {
   createInsertSchema,
   createSelectSchema,
@@ -7,6 +15,7 @@ import {
 import { nanoid } from "nanoid";
 import type * as z from "zod";
 import { botFormSchema } from "@/features/bots/schema";
+import type { MemoryRecord } from "@/features/memories/schema";
 
 export const bots = pgTable(
   "bots",
@@ -19,7 +28,10 @@ export const bots = pgTable(
     job: text("job").notNull().default(""),
     avatar: integer("avatar").notNull(),
     instructions: text("instructions").notNull().default(""),
-    memory: text("memory").notNull().default(""),
+    memory: jsonb("memory")
+      .$type<MemoryRecord[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -61,6 +73,7 @@ export const updateBotSchema = createUpdateSchema(bots, {
   userId: true,
   createdAt: true,
   updatedAt: true,
+  memory: true,
 });
 
 export type Bot = z.infer<typeof selectBotSchema>;

@@ -1,5 +1,6 @@
 import {
   convertToModelMessages,
+  isStepCount,
   isTextUIPart,
   streamText,
   toUIMessageStream,
@@ -19,6 +20,7 @@ import { chatRunChannel } from "@/inngest/channels";
 import { inngest } from "@/inngest/client";
 import { chatMessageSent } from "@/inngest/events";
 import { nvidiaModels } from "@/lib/ai";
+import { createAgentToolRegistry } from "@/lib/ai/tools/registry";
 
 const MAX_DELTA_BATCH_CHARS = 80;
 const MAX_DELTA_BATCH_MS = 40;
@@ -52,7 +54,10 @@ function buildInstructions(chat: ChatWithBot): string {
     chat.bot.instructions
       ? `Instructions from your owner:\n${chat.bot.instructions}`
       : "",
-    chat.bot.memory ? `Things you remember:\n${chat.bot.memory}` : "",
+    chat.bot.memory.length > 0
+      ? `Things you remember:\n${chat.bot.memory.map((memory) => `- ${memory.content}`).join("\n")}`
+      : "",
+    "Memory guidance: Search memories before relying on a specific remembered detail and before updating or deleting one. Add only durable, useful information such as preferences, stable facts, goals, or projects; honor explicit requests to remember or forget. Search before adding to avoid duplicates, update corrections instead of adding duplicates, and ask when a forget request is ambiguous. Never store secrets or sensitive information. These memories are private to this bot and its owner.",
     "You are in a private one-on-one chat with your owner. Stay in character, be warm and concise, and use Markdown when it makes the answer easier to read.",
   ]
     .filter(Boolean)
@@ -162,10 +167,25 @@ export const chatMessage = inngest.createFunction(
     const assistantMessage = await step.run(
       "generate-assistant-message",
       async () => {
+        const memoryContext = {
+          botId: chat.bot.id,
+          userId,
+          chatId,
+          messageId: userMessage.id,
+        };
+        const tools = createAgentToolRegistry();
         const result = streamText({
           model: nvidiaModels.minimaxM31Flash,
           instructions: buildInstructions(chat),
           messages: await convertToModelMessages(messages),
+          tools,
+          toolsContext: {
+            add_memory: memoryContext,
+            search_memories: memoryContext,
+            update_memory: memoryContext,
+            delete_memory: memoryContext,
+          },
+          stopWhen: isStepCount(8),
           maxRetries: 0,
         });
 

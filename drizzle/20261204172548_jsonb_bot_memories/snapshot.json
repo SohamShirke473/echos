@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "70889f2f-7393-4ee1-a88a-14d989b6c965",
+  "prevIds": [
+    "9cfcc315-060a-442e-9a6e-9c181626f816"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bots",
+        "memory"
+      ],
+      "writes": [
+        "s|colprop|public.bots.memory.default",
+        "s|colprop|public.bots.memory.type"
+      ],
+      "reads": [
+        "n|tbl|public.bots",
+        "n|sch|public",
+        "n|col|public.bots.memory"
+      ],
+      "sqlHash": "1009bcb7636926b9"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bots\",\"memory\"]",
+      "set": {
+        "type": "jsonb",
+        "default": "'[]'"
+      }
+    }
+  ]
+}

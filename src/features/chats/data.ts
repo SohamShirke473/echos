@@ -4,6 +4,7 @@ import type { UIMessage } from "ai";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bots, chatMembers, chats, messages } from "@/db/schema";
+import type { MemoryRecord } from "@/features/memories/schema";
 
 export type ChatWithBot = {
   id: string;
@@ -14,7 +15,7 @@ export type ChatWithBot = {
     job: string;
     avatar: number;
     instructions: string;
-    memory: string;
+    memory: MemoryRecord[];
   };
 };
 
