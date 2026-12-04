@@ -1,9 +1,10 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
+import { nanoid } from "nanoid";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { bots, createBotInputSchema } from "@/db/schema";
+import { bots, chatMembers, chats, createBotInputSchema } from "@/db/schema";
 
 export type CreateBotResult =
   | { success: true }
@@ -29,13 +30,26 @@ export async function createBot(input: unknown): Promise<CreateBotResult> {
 
   try {
     const { name, job, avatar, instructions } = parsed.data;
-    await db.insert(bots).values({
-      userId,
-      name,
-      job,
-      avatar,
-      instructions: instructions ?? "",
-    });
+    const botId = nanoid();
+    const chatId = nanoid();
+
+    await db.batch([
+      db.insert(bots).values({
+        id: botId,
+        userId,
+        name,
+        job,
+        avatar,
+        instructions: instructions ?? "",
+      }),
+      db.insert(chats).values({
+        id: chatId,
+        userId,
+        kind: "direct",
+        name,
+      }),
+      db.insert(chatMembers).values({ chatId, botId }),
+    ]);
   } catch (error) {
     console.error("Failed to create bot", error);
     return {
