@@ -6,6 +6,7 @@ import { getSidebarChats } from "@/actions/bot";
 import { BrandLogo } from "@/components/brand-logo";
 import { ChatSearchDialog } from "@/components/chat-search-dialog";
 import { ChatAvatar } from "@/components/chatAvatar";
+import { SidebarChatLink } from "@/components/sidebar-chat-link";
 import { SidebarCreateMenu } from "@/components/sidebar-create-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -17,7 +18,6 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
@@ -37,12 +37,7 @@ async function SidebarChats() {
             <SidebarMenu>
               {chats.map((chat) => (
                 <SidebarMenuItem key={chat.id}>
-                  <SidebarMenuButton
-                    render={<Link href={`/dashboard/chats/${chat.id}`} />}
-                    size="lg"
-                    tooltip={chat.name}
-                    className="h-12 gap-3"
-                  >
+                  <SidebarChatLink chatId={chat.id} name={chat.name}>
                     <ChatAvatar
                       seed={getBotAvatarSeed(chat.botAvatar)}
                       className="size-8"
@@ -56,7 +51,7 @@ async function SidebarChats() {
                     >
                       {formatDistanceToNowStrict(chat.lastMessageAt)}
                     </time>
-                  </SidebarMenuButton>
+                  </SidebarChatLink>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -94,15 +89,16 @@ export function DashboardSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 flex-row items-center justify-between gap-2 px-5 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:px-2">
-        <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
-          <BrandLogo alt="Echos" />
-          <span
-            aria-hidden="true"
-            className="text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden"
-          >
+        <Link
+          href="/dashboard"
+          aria-label="Echos dashboard"
+          className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center"
+        >
+          <BrandLogo />
+          <span className="text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
             Echos
           </span>
-        </div>
+        </Link>
         <SidebarCreateMenu />
       </SidebarHeader>
       <SidebarContent>
