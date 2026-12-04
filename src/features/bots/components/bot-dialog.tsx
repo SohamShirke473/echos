@@ -4,8 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { LoaderCircle, Plus, Shuffle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { createBot } from "@/actions/bot";
-import { ChatAvatar } from "@/components/chatAvatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,8 +24,10 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { getBotAvatarSeed, getRandomBotAvatarId } from "@/lib/bot-avatars";
-import { type BotFormValues, botFormSchema } from "@/lib/bot-input";
+import { getBotAvatarSeed, getRandomBotAvatarId } from "@/features/bots/avatar";
+import { BotAvatarImage } from "@/features/bots/components/bot-avatar-image";
+import { useBotMutations } from "@/features/bots/hooks/use-bot-mutations";
+import { type BotFormValues, botFormSchema } from "@/features/bots/schema";
 
 const templates = [
   {
@@ -84,6 +84,7 @@ export function BotDialog({
   const open = controlledOpen ?? internalOpen;
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const { create } = useBotMutations();
   const form = useForm<BotFormValues>({
     resolver: zodResolver(botFormSchema),
     defaultValues: initialValues,
@@ -122,7 +123,7 @@ export function BotDialog({
     setActionError(null);
 
     try {
-      const result = await createBot(values);
+      const result = await create.mutateAsync(values);
 
       if (!result.success) {
         setActionError(result.error);
@@ -209,7 +210,7 @@ export function BotDialog({
             >
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-muted">
-                  <ChatAvatar
+                  <BotAvatarImage
                     seed={getBotAvatarSeed(avatarId ?? initialValues.avatar)}
                     className="size-12 rounded-xl"
                   />

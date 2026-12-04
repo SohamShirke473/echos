@@ -5,8 +5,6 @@ import { LoaderCircle, Settings2, Shuffle, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { deleteBotFromChat, updateBotSettings } from "@/actions/bot";
-import { ChatAvatar } from "@/components/chat-avatar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,8 +37,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { getRandomBotAvatarId } from "@/lib/bot-avatars";
-import { type BotFormValues, botFormSchema } from "@/lib/bot-input";
+import { getRandomBotAvatarId } from "@/features/bots/avatar";
+import { BotAvatar } from "@/features/bots/components/bot-avatar";
+import { useBotMutations } from "@/features/bots/hooks/use-bot-mutations";
+import { type BotFormValues, botFormSchema } from "@/features/bots/schema";
 
 type BotSettingsDrawerProps = {
   chatId: string;
@@ -58,6 +58,7 @@ export function BotSettingsDrawer({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const { updateSettings, remove } = useBotMutations();
   const form = useForm<BotFormValues>({
     resolver: zodResolver(botFormSchema),
     defaultValues: initialValues,
@@ -80,7 +81,10 @@ export function BotSettingsDrawer({
     setSaved(false);
 
     try {
-      const result = await updateBotSettings(chatId, values);
+      const result = await updateSettings.mutateAsync({
+        chatId,
+        input: values,
+      });
 
       if (!result.success) {
         setActionError(result.error);
@@ -100,7 +104,7 @@ export function BotSettingsDrawer({
     setIsDeleting(true);
 
     try {
-      const result = await deleteBotFromChat(chatId);
+      const result = await remove.mutateAsync(chatId);
 
       if (!result.success) {
         setDeleteError(result.error);
@@ -152,7 +156,7 @@ export function BotSettingsDrawer({
               className="flex items-center justify-between gap-4"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <ChatAvatar avatar={avatarId ?? initialValues.avatar} />
+                <BotAvatar avatar={avatarId ?? initialValues.avatar} />
                 <div className="min-w-0">
                   <h3 id="bot-avatar-label" className="text-sm font-medium">
                     Avatar

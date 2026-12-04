@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getChatById } from "@/actions/chats";
-import { ChatHeader } from "@/components/chat-header";
+import { getChatById } from "@/features/chats/actions";
+import { ChatHeader } from "@/features/chats/components/chat-header";
 
 type ChatPageProps = {
   params: Promise<{ chatId: string }>;

@@ -2,7 +2,6 @@
 
 import { BotIcon, PlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
-import { BotDialog } from "@/components/bot-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { BotDialog } from "@/features/bots/components/bot-dialog";
 
 export function SidebarCreateMenu() {
   const [createBotOpen, setCreateBotOpen] = useState(false);

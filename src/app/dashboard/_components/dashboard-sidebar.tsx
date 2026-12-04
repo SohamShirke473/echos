@@ -1,14 +1,10 @@
 import { UserButton } from "@clerk/nextjs";
-import { formatDistanceToNowStrict } from "date-fns";
+
 import Link from "next/link";
 import { Suspense } from "react";
-import { getSidebarChats } from "@/actions/bot";
+import { SidebarCreateMenu } from "@/app/dashboard/_components/sidebar-create-menu";
+import { ThemeToggle } from "@/app/dashboard/_components/theme-toggle";
 import { BrandLogo } from "@/components/brand-logo";
-import { ChatSearchDialog } from "@/components/chat-search-dialog";
-import { ChatAvatar } from "@/components/chatAvatar";
-import { SidebarChatLink } from "@/components/sidebar-chat-link";
-import { SidebarCreateMenu } from "@/components/sidebar-create-menu";
-import { ThemeToggle } from "@/components/theme-toggle";
 import {
   Sidebar,
   SidebarContent,
@@ -22,44 +18,12 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getBotAvatarSeed } from "@/lib/bot-avatars";
+import { getSidebarChats } from "@/features/chats/actions";
+import { SidebarChats } from "@/features/chats/components/sidebar-chats";
 
-async function SidebarChats() {
+async function SidebarChatsSection() {
   const chats = await getSidebarChats();
-
-  return (
-    <>
-      <ChatSearchDialog chats={chats} />
-      {chats.length > 0 && (
-        <SidebarGroup>
-          <SidebarGroupLabel>Chats</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {chats.map((chat) => (
-                <SidebarMenuItem key={chat.id}>
-                  <SidebarChatLink chatId={chat.id} name={chat.name}>
-                    <ChatAvatar
-                      seed={getBotAvatarSeed(chat.botAvatar)}
-                      className="size-8"
-                    />
-                    <span className="min-w-0 flex-1 truncate font-medium group-data-[collapsible=icon]:hidden">
-                      {chat.name}
-                    </span>
-                    <time
-                      dateTime={chat.lastMessageAt.toISOString()}
-                      className="shrink-0 text-xs font-normal text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden"
-                    >
-                      {formatDistanceToNowStrict(chat.lastMessageAt)}
-                    </time>
-                  </SidebarChatLink>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      )}
-    </>
-  );
+  return <SidebarChats initialChats={chats} />;
 }
 
 function SidebarChatsFallback() {
@@ -103,7 +67,7 @@ export function DashboardSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <Suspense fallback={<SidebarChatsFallback />}>
-          <SidebarChats />
+          <SidebarChatsSection />
         </Suspense>
       </SidebarContent>
       <SidebarFooter className="flex-row items-center gap-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-2">

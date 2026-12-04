@@ -6,7 +6,7 @@ import {
 } from "drizzle-orm/zod";
 import { nanoid } from "nanoid";
 import type * as z from "zod";
-import { botFormSchema } from "../../lib/bot-input";
+import { botFormSchema } from "@/features/bots/schema";
 
 export const bots = pgTable(
   "bots",
