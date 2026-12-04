@@ -1,9 +1,15 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
+import type { UIMessage } from "ai";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bots, chatMembers, chats } from "@/db/schema";
+import {
+  type ChatWithBot,
+  getChatWithBot,
+  getMessagesByChatId,
+} from "@/features/chats/data";
 import { chatIdSchema } from "@/features/chats/schema";
 
 export type ChatWithMember = {
@@ -16,6 +22,24 @@ export type ChatWithMember = {
     instructions: string;
   };
 };
+
+export type ChatThread = {
+  chat: ChatWithMember;
+  messages: UIMessage[];
+};
+
+function toChatWithMember(chat: ChatWithBot): ChatWithMember {
+  return {
+    id: chat.id,
+    name: chat.name,
+    member: {
+      name: chat.bot.name,
+      job: chat.bot.job,
+      avatar: chat.bot.avatar,
+      instructions: chat.bot.instructions,
+    },
+  };
+}
 
 export type SidebarChat = {
   id: string;
@@ -39,44 +63,34 @@ export async function getChatById(
     return null;
   }
 
-  const [row] = await db
-    .select({
-      id: chats.id,
-      chatName: chats.name,
-      memberName: bots.name,
-      memberJob: bots.job,
-      memberAvatar: bots.avatar,
-      memberInstructions: bots.instructions,
-    })
-    .from(chats)
-    .innerJoin(chatMembers, eq(chatMembers.chatId, chats.id))
-    .innerJoin(
-      bots,
-      and(eq(bots.id, chatMembers.botId), eq(bots.userId, userId)),
-    )
-    .where(
-      and(
-        eq(chats.id, parsedChatId.data),
-        eq(chats.userId, userId),
-        eq(chats.kind, "direct"),
-      ),
-    )
-    .orderBy(asc(chatMembers.joinedAt))
-    .limit(1);
+  const chat = await getChatWithBot(parsedChatId.data, userId);
 
-  if (!row) {
+  return chat ? toChatWithMember(chat) : null;
+}
+
+export async function getChatThread(
+  chatId: string,
+): Promise<ChatThread | null> {
+  const parsedChatId = chatIdSchema.safeParse(chatId);
+  if (!parsedChatId.success) {
+    return null;
+  }
+
+  const { userId } = await auth();
+
+  if (!userId) {
+    return null;
+  }
+
+  const chat = await getChatWithBot(parsedChatId.data, userId);
+
+  if (!chat) {
     return null;
   }
 
   return {
-    id: row.id,
-    name: row.chatName ?? row.memberName,
-    member: {
-      name: row.memberName,
-      job: row.memberJob,
-      avatar: row.memberAvatar,
-      instructions: row.memberInstructions,
-    },
+    chat: toChatWithMember(chat),
+    messages: await getMessagesByChatId(chat.id),
   };
 }
 

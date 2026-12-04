@@ -1,3 +1,4 @@
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { BotAvatar } from "@/features/bots/components/bot-avatar";
 import { BotSettingsDrawer } from "@/features/bots/components/bot-settings-drawer";
 import type { ChatWithMember } from "@/features/chats/actions";
@@ -8,7 +9,8 @@ type ChatHeaderProps = {
 
 export function ChatHeader({ chat }: ChatHeaderProps) {
   return (
-    <header className="dashboard-chat-header flex h-12 items-center gap-3 bg-background px-5">
+    <header className="dashboard-chat-header flex h-14 items-center gap-3 bg-background px-4 sm:px-5">
+      <SidebarTrigger className="-ml-1" />
       <BotAvatar avatar={chat.member.avatar} />
       <h1 className="truncate text-base font-semibold tracking-tight">
         {chat.name}
