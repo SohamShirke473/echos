@@ -69,8 +69,9 @@ export function ChatSearchDialog({ chats }: ChatSearchDialogProps) {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
+                type="button"
                 aria-label="Search chats"
-                tooltip="Search chats"
+                title="Search chats"
                 onClick={() => setOpen(true)}
               >
                 <SearchIcon aria-hidden="true" />

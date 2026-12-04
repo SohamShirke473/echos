@@ -19,6 +19,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarRail,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getBotAvatarSeed } from "@/lib/bot-avatars";
@@ -132,6 +133,7 @@ export function DashboardSidebar() {
         />
         <ThemeToggle />
       </SidebarFooter>
+      <SidebarRail />
     </Sidebar>
   );
 }

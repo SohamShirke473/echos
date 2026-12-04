@@ -1,23 +1,43 @@
+import { cookies } from "next/headers";
+import { type ReactNode, Suspense } from "react";
 import { DashboardSidebar } from "@/components/dashboard-sidebar";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+
+type DashboardShellProps = {
+  children: ReactNode;
+  defaultOpen: boolean;
+};
+
+function DashboardShell({ children, defaultOpen }: DashboardShellProps) {
+  return (
+    <SidebarProvider defaultOpen={defaultOpen}>
+      <DashboardSidebar />
+      <SidebarInset className="min-h-svh">{children}</SidebarInset>
+    </SidebarProvider>
+  );
+}
+
+async function PersistedDashboardShell({ children }: { children: ReactNode }) {
+  const sidebarState = (await cookies()).get("sidebar_state")?.value;
+
+  return (
+    <DashboardShell defaultOpen={sidebarState !== "false"}>
+      {children}
+    </DashboardShell>
+  );
+}
 
 export default function DashboardLayout({
   children,
 }: LayoutProps<"/dashboard">) {
   return (
     <TooltipProvider>
-      <SidebarProvider>
-        <DashboardSidebar />
-        <SidebarInset className="min-h-svh">
-          {children}
-          <SidebarTrigger className="absolute top-4 left-4" />
-        </SidebarInset>
-      </SidebarProvider>
+      <Suspense
+        fallback={<DashboardShell defaultOpen>{children}</DashboardShell>}
+      >
+        <PersistedDashboardShell>{children}</PersistedDashboardShell>
+      </Suspense>
     </TooltipProvider>
   );
 }
