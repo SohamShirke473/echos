@@ -2,8 +2,6 @@ import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { BotDialog } from "@/components/bot-dialog";
-import { ChatAvatar } from "@/components/chatAvatar";
 import {
   Empty,
   EmptyContent,
@@ -12,6 +10,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { BotAvatarImage } from "@/features/bots/components/bot-avatar-image";
+import { BotDialog } from "@/features/bots/components/bot-dialog";
 
 export const metadata: Metadata = {
   title: "Dashboard | Echos",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 async function RefreshingChatAvatar() {
   await connection();
 
-  return <ChatAvatar seed={randomUUID()} className="size-12 rounded-lg" />;
+  return <BotAvatarImage seed={randomUUID()} className="size-12 rounded-lg" />;
 }
 
 export default function DashboardPage() {
@@ -32,7 +32,7 @@ export default function DashboardPage() {
             <div className="dashboard-avatar-tile flex size-20 items-center justify-center rounded-2xl bg-card">
               <Suspense
                 fallback={
-                  <ChatAvatar
+                  <BotAvatarImage
                     seed="dashboard-avatar"
                     className="size-12 rounded-lg"
                   />

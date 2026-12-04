@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { type ReactNode, Suspense } from "react";
-import { DashboardSidebar } from "@/components/dashboard-sidebar";
+import { DashboardSidebar } from "@/app/dashboard/_components/dashboard-sidebar";
+import { QueryProvider } from "@/app/dashboard/_components/query-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -32,12 +33,14 @@ export default function DashboardLayout({
   children,
 }: LayoutProps<"/dashboard">) {
   return (
-    <TooltipProvider>
-      <Suspense
-        fallback={<DashboardShell defaultOpen>{children}</DashboardShell>}
-      >
-        <PersistedDashboardShell>{children}</PersistedDashboardShell>
-      </Suspense>
-    </TooltipProvider>
+    <QueryProvider>
+      <TooltipProvider>
+        <Suspense
+          fallback={<DashboardShell defaultOpen>{children}</DashboardShell>}
+        >
+          <PersistedDashboardShell>{children}</PersistedDashboardShell>
+        </Suspense>
+      </TooltipProvider>
+    </QueryProvider>
   );
 }

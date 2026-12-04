@@ -5,17 +5,17 @@ import Image from "next/image";
 
 const gaze3dStyle = new Style(gaze3d);
 
-type ChatAvatarProps = {
+type BotAvatarImageProps = {
   seed: string;
   animate?: boolean;
   className?: string;
 };
 
-export function ChatAvatar({
+export function BotAvatarImage({
   seed,
   animate = false,
   className,
-}: ChatAvatarProps) {
+}: BotAvatarImageProps) {
   const src = new Avatar(gaze3dStyle, {
     seed,
     size: 32,

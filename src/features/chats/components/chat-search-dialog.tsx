@@ -4,8 +4,6 @@ import { formatDistanceToNowStrict } from "date-fns";
 import { SearchIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { SidebarChat } from "@/actions/bot";
-import { ChatAvatar } from "@/components/chatAvatar";
 import {
   Command,
   CommandDialog,
@@ -22,7 +20,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { getBotAvatarSeed } from "@/lib/bot-avatars";
+import { getBotAvatarSeed } from "@/features/bots/avatar";
+import { BotAvatarImage } from "@/features/bots/components/bot-avatar-image";
+import type { SidebarChat } from "@/features/chats/actions";
 
 type ChatSearchDialogProps = {
   chats: SidebarChat[];
@@ -112,7 +112,7 @@ export function ChatSearchDialog({ chats }: ChatSearchDialogProps) {
                   className="h-12 gap-3 px-3"
                   onSelect={() => openChat(chat.id)}
                 >
-                  <ChatAvatar
+                  <BotAvatarImage
                     seed={getBotAvatarSeed(chat.botAvatar)}
                     className="size-8"
                   />
