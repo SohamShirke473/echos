@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { UIMessage } from "ai";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { bots, chatMembers, chats, messages } from "@/db/schema";
 import type { MemoryRecord } from "@/features/memories/schema";
@@ -66,6 +66,109 @@ export async function getChatWithBot(
       memory: row.botMemory,
     },
   };
+}
+
+export async function getChatMessageById({
+  chatId,
+  userId,
+  messageId,
+}: {
+  chatId: string;
+  userId: string;
+  messageId: string;
+}): Promise<UIMessage | null> {
+  const [row] = await db
+    .select({
+      id: messages.id,
+      role: messages.role,
+      parts: messages.parts,
+    })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.id, messageId),
+        eq(messages.chatId, chatId),
+        eq(messages.userId, userId),
+      ),
+    )
+    .limit(1);
+
+  return row
+    ? {
+        id: row.id,
+        role: row.role,
+        parts: row.parts as unknown as UIMessage["parts"],
+      }
+    : null;
+}
+
+export async function updateChatMessagePartsIfUnchanged({
+  chatId,
+  userId,
+  current,
+  updated,
+}: {
+  chatId: string;
+  userId: string;
+  current: UIMessage;
+  updated: UIMessage;
+}): Promise<boolean> {
+  const rows = await db
+    .update(messages)
+    .set({
+      parts: updated.parts as unknown as Array<Record<string, unknown>>,
+    })
+    .where(
+      and(
+        eq(messages.id, current.id),
+        eq(messages.chatId, chatId),
+        eq(messages.userId, userId),
+        eq(
+          messages.parts,
+          current.parts as unknown as Array<Record<string, unknown>>,
+        ),
+      ),
+    )
+    .returning({ id: messages.id });
+
+  return rows.length > 0;
+}
+
+export async function claimChatToolExecution({
+  chatId,
+  userId,
+  messageId,
+  toolCallId,
+}: {
+  chatId: string;
+  userId: string;
+  messageId: string;
+  toolCallId: string;
+}): Promise<boolean> {
+  const rows = await db
+    .update(messages)
+    .set({
+      metadata: sql`jsonb_set(
+        COALESCE(${messages.metadata}, '{}'::jsonb),
+        ARRAY['executed_tool_calls', ${toolCallId}],
+        'true'::jsonb,
+        true
+      )`,
+    })
+    .where(
+      and(
+        eq(messages.id, messageId),
+        eq(messages.chatId, chatId),
+        eq(messages.userId, userId),
+        sql`NOT (
+          COALESCE(${messages.metadata}->'executed_tool_calls', '{}'::jsonb)
+          ? ${toolCallId}
+        )`,
+      ),
+    )
+    .returning({ id: messages.id });
+
+  return rows.length > 0;
 }
 
 export async function getMessagesByChatId(

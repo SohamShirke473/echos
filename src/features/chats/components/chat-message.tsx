@@ -1,9 +1,15 @@
 "use client";
 
-import { isReasoningUIPart, isTextUIPart, type UIMessage } from "ai";
-import { BrainIcon, SparklesIcon } from "lucide-react";
+import {
+  isReasoningUIPart,
+  isTextUIPart,
+  isToolUIPart,
+  type UIMessage,
+} from "ai";
+import { BrainIcon, CheckIcon, SparklesIcon, XIcon } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Button } from "@/components/ui/button";
 import {
   Message,
   MessageAvatar,
@@ -28,6 +34,7 @@ type ChatMessageProps = {
   member: ChatWithMember["member"];
   isStreaming: boolean;
   showHeader: boolean;
+  onToolApprovalAction: (id: string, approved: boolean) => void;
 };
 
 function getPartKey(part: UIMessage["parts"][number], index: number) {
@@ -43,6 +50,7 @@ export function ChatMessage({
   member,
   isStreaming,
   showHeader,
+  onToolApprovalAction,
 }: ChatMessageProps) {
   if (message.role === "user") {
     const text = message.parts
@@ -94,6 +102,67 @@ export function ChatMessage({
                   </Streamdown>
                 </BubbleContent>
               </Bubble>
+            );
+          }
+
+          if (
+            isToolUIPart(part) &&
+            part.state === "approval-requested" &&
+            !part.approval.isAutomatic
+          ) {
+            const toolName =
+              part.type === "dynamic-tool"
+                ? part.toolName
+                : part.type.slice("tool-".length);
+            const details = JSON.stringify(part.input, null, 2);
+
+            return (
+              <section
+                aria-labelledby={`approval-${part.approval.id}`}
+                className="my-2 max-w-xl rounded-xl border bg-card p-4 shadow-sm"
+                key={part.toolCallId}
+              >
+                <div className="flex flex-col gap-1">
+                  <h3
+                    className="text-sm font-semibold"
+                    id={`approval-${part.approval.id}`}
+                  >
+                    Approve {toolName.replaceAll("_", " ")}?
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {part.approval.requestReason ??
+                      "This connected app wants to perform the following action."}
+                  </p>
+                </div>
+                {details && details !== "{}" && (
+                  <pre className="mt-3 max-h-48 overflow-auto rounded-lg bg-muted/60 p-3 text-xs leading-relaxed whitespace-pre-wrap wrap-break-word">
+                    {details}
+                  </pre>
+                )}
+                <div className="mt-4 flex justify-end gap-2">
+                  <Button
+                    disabled={isStreaming}
+                    onClick={() =>
+                      onToolApprovalAction(part.approval.id, false)
+                    }
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                  >
+                    <XIcon aria-hidden="true" data-icon="inline-start" />
+                    Deny
+                  </Button>
+                  <Button
+                    disabled={isStreaming}
+                    onClick={() => onToolApprovalAction(part.approval.id, true)}
+                    size="sm"
+                    type="button"
+                  >
+                    <CheckIcon aria-hidden="true" data-icon="inline-start" />
+                    Approve action
+                  </Button>
+                </div>
+              </section>
             );
           }
 

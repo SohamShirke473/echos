@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { formatDistanceToNowStrict } from "date-fns";
+
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -12,6 +12,7 @@ import {
 import { getBotAvatarSeed } from "@/features/bots/avatar";
 import { BotAvatarImage } from "@/features/bots/components/bot-avatar-image";
 import { getSidebarChats, type SidebarChat } from "@/features/chats/actions";
+import { ChatRelativeTime } from "@/features/chats/components/chat-relative-time";
 import { ChatSearchDialog } from "@/features/chats/components/chat-search-dialog";
 import { SidebarChatLink } from "@/features/chats/components/sidebar-chat-link";
 import { chatQueryKeys } from "@/features/chats/queries";
@@ -46,12 +47,10 @@ export function SidebarChats({ initialChats }: SidebarChatsProps) {
                     <span className="min-w-0 flex-1 truncate font-medium group-data-[collapsible=icon]:hidden">
                       {chat.name}
                     </span>
-                    <time
-                      dateTime={chat.lastMessageAt.toISOString()}
+                    <ChatRelativeTime
                       className="shrink-0 text-xs font-normal text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden"
-                    >
-                      {formatDistanceToNowStrict(chat.lastMessageAt)}
-                    </time>
+                      date={chat.lastMessageAt}
+                    />
                   </SidebarChatLink>
                 </SidebarMenuItem>
               ))}

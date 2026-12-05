@@ -1,6 +1,5 @@
 "use client";
 
-import { formatDistanceToNowStrict } from "date-fns";
 import { SearchIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -23,6 +22,7 @@ import {
 import { getBotAvatarSeed } from "@/features/bots/avatar";
 import { BotAvatarImage } from "@/features/bots/components/bot-avatar-image";
 import type { SidebarChat } from "@/features/chats/actions";
+import { ChatRelativeTime } from "@/features/chats/components/chat-relative-time";
 
 type ChatSearchDialogProps = {
   chats: SidebarChat[];
@@ -119,12 +119,10 @@ export function ChatSearchDialog({ chats }: ChatSearchDialogProps) {
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {chat.name}
                   </span>
-                  <time
-                    dateTime={chat.lastMessageAt.toISOString()}
+                  <ChatRelativeTime
                     className="shrink-0 text-xs font-normal text-muted-foreground"
-                  >
-                    {formatDistanceToNowStrict(chat.lastMessageAt)}
-                  </time>
+                    date={chat.lastMessageAt}
+                  />
                 </CommandItem>
               ))}
             </CommandGroup>

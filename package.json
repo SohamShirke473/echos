@@ -22,6 +22,8 @@
     "@base-ui/react": "^1.9.0",
     "@clerk/nextjs": "^7.10.13",
     "@clerk/ui": "^1.47.1",
+    "@composio/core": "^0.33.0",
+    "@composio/vercel": "^0.13.0",
     "@dicebear/core": "11.2.0",
     "@dicebear/styles": "11.2.0",
     "@hookform/resolvers": "^7.0.10",

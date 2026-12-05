@@ -2,7 +2,11 @@
 
 import { useChat } from "@ai-sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { DefaultChatTransport, type UIMessage } from "ai";
+import {
+  DefaultChatTransport,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+  type UIMessage,
+} from "ai";
 import { SparklesIcon } from "lucide-react";
 import { useCallback } from "react";
 import {
@@ -93,18 +97,32 @@ function ThinkingMessage({ chat }: { chat: ChatWithMember }) {
 
 export function Chat({ chat, initialMessages }: ChatProps) {
   const queryClient = useQueryClient();
-  const { messages, sendMessage, status, error, stop, clearError } = useChat({
+  const {
+    messages,
+    sendMessage,
+    addToolApprovalResponse,
+    status,
+    error,
+    stop,
+    clearError,
+  } = useChat({
     id: chat.id,
     messages: initialMessages,
     transport: new DefaultChatTransport({
       api: "/api/chat",
-      prepareSendMessagesRequest: ({ messages: currentMessages }) => ({
+      prepareSendMessagesRequest: ({
+        messages: currentMessages,
+        messageId,
+      }) => ({
         body: {
           chatId: chat.id,
-          message: currentMessages[currentMessages.length - 1],
+          message:
+            currentMessages.find((message) => message.id === messageId) ??
+            currentMessages[currentMessages.length - 1],
         },
       }),
     }),
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
     onFinish: () => {
       void queryClient.invalidateQueries({ queryKey: chatQueryKeys.all });
     },
@@ -171,6 +189,9 @@ export function Chat({ chat, initialMessages }: ChatProps) {
                       showHeader={
                         message.role === "assistant" &&
                         messages[index - 1]?.role !== "assistant"
+                      }
+                      onToolApprovalAction={(id, approved) =>
+                        void addToolApprovalResponse({ id, approved })
                       }
                     />
                   </MessageScrollerItem>

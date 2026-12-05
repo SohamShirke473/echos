@@ -1,6 +1,6 @@
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { BotAvatar } from "@/features/bots/components/bot-avatar";
-import { BotSettingsDrawer } from "@/features/bots/components/bot-settings-drawer";
+import { BotSettingsDialog } from "@/features/bots/components/bot-settings-dialog";
 import type { ChatWithMember } from "@/features/chats/actions";
 
 type ChatHeaderProps = {
@@ -15,7 +15,8 @@ export function ChatHeader({ chat }: ChatHeaderProps) {
       <h1 className="truncate text-base font-semibold tracking-tight">
         {chat.name}
       </h1>
-      <BotSettingsDrawer
+      <BotSettingsDialog
+        botId={chat.member.id}
         chatId={chat.id}
         initialValues={{
           name: chat.name,

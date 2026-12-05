@@ -8,6 +8,8 @@ import { db } from "@/db";
 import { bots, chatMembers, chats, createBotInputSchema } from "@/db/schema";
 import { type BotFormInput, botFormSchema } from "@/features/bots/schema";
 import { chatIdSchema } from "@/features/chats/schema";
+import { getBotComposioSession } from "@/features/integrations/data";
+import { deleteComposioSessionBestEffort } from "@/features/integrations/runtime";
 
 export type BotActionResult =
   | { success: true }
@@ -119,6 +121,8 @@ export async function deleteBotFromChat(
     return { success: false, error: "This bot could not be found." };
   }
 
+  const composioSession = await getBotComposioSession(chat.botId);
+
   try {
     await db.batch([
       db
@@ -146,6 +150,10 @@ export async function deleteBotFromChat(
       success: false,
       error: "We couldn’t delete this bot. Please try again.",
     };
+  }
+
+  if (composioSession) {
+    await deleteComposioSessionBestEffort(composioSession.sessionId);
   }
 
   revalidatePath("/dashboard", "layout");

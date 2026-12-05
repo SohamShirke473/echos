@@ -12,9 +12,18 @@ import {
 } from "@/components/ui/empty";
 import { BotAvatarImage } from "@/features/bots/components/bot-avatar-image";
 import { BotDialog } from "@/features/bots/components/bot-dialog";
+import { IntegrationsRouteDialog } from "@/features/integrations/components/integrations-route-dialog";
+import type { IntegrationCallbackStatus } from "@/features/integrations/schema";
 
 export const metadata: Metadata = {
   title: "Dashboard | Echos",
+};
+
+type DashboardPageProps = {
+  searchParams: Promise<{
+    dialog?: string | string[];
+    integrationStatus?: string | string[];
+  }>;
 };
 
 async function RefreshingChatAvatar() {
@@ -23,7 +32,7 @@ async function RefreshingChatAvatar() {
   return <BotAvatarImage seed={randomUUID()} className="size-12 rounded-lg" />;
 }
 
-export default function DashboardPage() {
+function DashboardHome() {
   return (
     <section className="dashboard-canvas flex min-h-svh flex-1 items-center justify-center px-6 py-8">
       <Empty className="gap-4 px-0 py-0">
@@ -59,5 +68,34 @@ export default function DashboardPage() {
         </EmptyContent>
       </Empty>
     </section>
+  );
+}
+
+async function DashboardContent({ searchParams }: DashboardPageProps) {
+  const params = await searchParams;
+  const dialog = Array.isArray(params.dialog)
+    ? params.dialog[0]
+    : params.dialog;
+  const statusParam = Array.isArray(params.integrationStatus)
+    ? params.integrationStatus[0]
+    : params.integrationStatus;
+  const status: IntegrationCallbackStatus | undefined =
+    statusParam === "success" || statusParam === "failed"
+      ? statusParam
+      : undefined;
+
+  return (
+    <>
+      <DashboardHome />
+      {dialog === "integrations" && <IntegrationsRouteDialog status={status} />}
+    </>
+  );
+}
+
+export default function DashboardPage({ searchParams }: DashboardPageProps) {
+  return (
+    <Suspense fallback={<DashboardHome />}>
+      <DashboardContent searchParams={searchParams} />
+    </Suspense>
   );
 }

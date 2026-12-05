@@ -16,6 +16,7 @@ export type ChatWithMember = {
   id: string;
   name: string;
   member: {
+    id: string;
     name: string;
     job: string;
     avatar: number;
@@ -33,6 +34,7 @@ function toChatWithMember(chat: ChatWithBot): ChatWithMember {
     id: chat.id,
     name: chat.name,
     member: {
+      id: chat.bot.id,
       name: chat.bot.name,
       job: chat.bot.job,
       avatar: chat.bot.avatar,

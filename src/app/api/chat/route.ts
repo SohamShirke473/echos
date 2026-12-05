@@ -3,6 +3,7 @@ import {
   createUIMessageStream,
   createUIMessageStreamResponse,
   isTextUIPart,
+  isToolUIPart,
   type UIMessage,
   type UIMessageChunk,
   validateUIMessages,
@@ -54,18 +55,32 @@ export async function POST(request: Request) {
     return new Response("Chat not found", { status: 404 });
   }
 
-  let userMessage: UIMessage;
+  let incomingMessage: UIMessage;
 
   try {
-    [userMessage] = await validateUIMessages({
+    [incomingMessage] = await validateUIMessages({
       messages: [body.message as UIMessage],
     });
   } catch {
     return new Response("Invalid message", { status: 400 });
   }
 
-  if (userMessage.role !== "user" || !getMessageText(userMessage)) {
-    return new Response("A user message is required", { status: 400 });
+  if (incomingMessage.role === "user") {
+    if (!getMessageText(incomingMessage)) {
+      return new Response("A user message is required", { status: 400 });
+    }
+  } else if (
+    incomingMessage.role !== "assistant" ||
+    !incomingMessage.parts.some(
+      (part) =>
+        isToolUIPart(part) &&
+        part.state === "approval-responded" &&
+        part.approval.isAutomatic !== true,
+    )
+  ) {
+    return new Response("A user message or tool approval is required", {
+      status: 400,
+    });
   }
 
   const assistantMessageId = nanoid();
@@ -126,7 +141,7 @@ export async function POST(request: Request) {
               chatId: chat.id,
               userId,
               assistantMessageId,
-              message: userMessage,
+              message: incomingMessage,
             },
             { id: `chat-message-${assistantMessageId}` },
           ),

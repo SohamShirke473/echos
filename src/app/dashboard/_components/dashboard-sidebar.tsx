@@ -2,6 +2,10 @@ import { UserButton } from "@clerk/nextjs";
 
 import Link from "next/link";
 import { Suspense } from "react";
+import {
+  DashboardNavigation,
+  DashboardNavigationFallback,
+} from "@/app/dashboard/_components/dashboard-navigation";
 import { SidebarCreateMenu } from "@/app/dashboard/_components/sidebar-create-menu";
 import { ThemeToggle } from "@/app/dashboard/_components/theme-toggle";
 import { BrandLogo } from "@/components/brand-logo";
@@ -66,6 +70,9 @@ export function DashboardSidebar() {
         <SidebarCreateMenu />
       </SidebarHeader>
       <SidebarContent>
+        <Suspense fallback={<DashboardNavigationFallback />}>
+          <DashboardNavigation />
+        </Suspense>
         <Suspense fallback={<SidebarChatsFallback />}>
           <SidebarChatsSection />
         </Suspense>
