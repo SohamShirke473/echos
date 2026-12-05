@@ -101,6 +101,49 @@ export async function updateBotSettings(
   return { success: true };
 }
 
+export async function updateBotSandboxToolsAccess(
+  botId: string,
+  enabled: boolean,
+): Promise<BotActionResult> {
+  const { userId } = await auth();
+
+  if (!userId) {
+    return { success: false, error: "Sign in to update bot access." };
+  }
+
+  if (typeof botId !== "string" || botId.length < 1 || botId.length > 200) {
+    return { success: false, error: "This bot could not be found." };
+  }
+
+  if (typeof enabled !== "boolean") {
+    return {
+      success: false,
+      error: "Choose whether sandbox access is enabled.",
+    };
+  }
+
+  try {
+    const updated = await db
+      .update(bots)
+      .set({ sandboxToolsEnabled: enabled })
+      .where(and(eq(bots.id, botId), eq(bots.userId, userId)))
+      .returning({ id: bots.id });
+
+    if (updated.length === 0) {
+      return { success: false, error: "This bot could not be found." };
+    }
+  } catch (error) {
+    console.error("Failed to update bot sandbox access", error);
+    return {
+      success: false,
+      error: "We couldn’t update sandbox access. Please try again.",
+    };
+  }
+
+  revalidatePath("/dashboard", "layout");
+  return { success: true };
+}
+
 export async function deleteBotFromChat(
   chatId: string,
 ): Promise<DeleteBotResult> {

@@ -6,7 +6,14 @@ import {
   isToolUIPart,
   type UIMessage,
 } from "ai";
-import { BrainIcon, CheckIcon, SparklesIcon, XIcon } from "lucide-react";
+import {
+  BrainIcon,
+  CheckIcon,
+  FileTextIcon,
+  ImageIcon,
+  SparklesIcon,
+  XIcon,
+} from "lucide-react";
 import { Streamdown } from "streamdown";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
@@ -28,6 +35,10 @@ import {
 import { getBotAvatarSeed } from "@/features/bots/avatar";
 import { BotAvatarImage } from "@/features/bots/components/bot-avatar-image";
 import type { ChatWithMember } from "@/features/chats/actions";
+import {
+  artifactFromToolPart,
+  type ChatArtifact,
+} from "@/features/chats/components/chat-artifacts";
 
 type ChatMessageProps = {
   message: UIMessage;
@@ -35,6 +46,7 @@ type ChatMessageProps = {
   isStreaming: boolean;
   showHeader: boolean;
   onToolApprovalAction: (id: string, approved: boolean) => void;
+  onArtifactOpenAction: (artifact: ChatArtifact) => void;
 };
 
 function getPartKey(part: UIMessage["parts"][number], index: number) {
@@ -51,6 +63,7 @@ export function ChatMessage({
   isStreaming,
   showHeader,
   onToolApprovalAction,
+  onArtifactOpenAction,
 }: ChatMessageProps) {
   if (message.role === "user") {
     const text = message.parts
@@ -102,6 +115,37 @@ export function ChatMessage({
                   </Streamdown>
                 </BubbleContent>
               </Bubble>
+            );
+          }
+
+          const artifact = artifactFromToolPart(part);
+          if (artifact) {
+            const isImage = (
+              artifact.preview?.contentType ?? artifact.contentType
+            ).startsWith("image/");
+            const ArtifactIcon = isImage ? ImageIcon : FileTextIcon;
+
+            return (
+              <div className="my-2" key={getPartKey(part, index)}>
+                <button
+                  className="flex max-w-full items-center gap-3 rounded-xl border bg-background px-3 py-2.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  onClick={() => onArtifactOpenAction(artifact)}
+                  type="button"
+                >
+                  <ArtifactIcon
+                    aria-hidden="true"
+                    className="text-muted-foreground"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {artifact.filename}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      Open preview
+                    </span>
+                  </span>
+                </button>
+              </div>
             );
           }
 

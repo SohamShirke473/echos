@@ -30,6 +30,8 @@ import { chatMessageSent } from "@/inngest/events";
 import { nvidiaModels } from "@/lib/ai";
 import { createAgentToolRegistry } from "@/lib/ai/tools/registry";
 import { env } from "@/lib/env";
+import { dispatchSandboxTool } from "@/lib/sandbox/dispatch";
+import { createSandboxTools } from "@/lib/sandbox/tools";
 
 const MAX_DELTA_BATCH_CHARS = 80;
 const MAX_DELTA_BATCH_MS = 40;
@@ -227,7 +229,11 @@ function hasPersistableContent(message: UIMessage): boolean {
   });
 }
 
-function buildInstructions(chat: ChatWithBot, appNames: string[]): string {
+function buildInstructions(
+  chat: ChatWithBot,
+  appNames: string[],
+  sandboxToolsAvailable: boolean,
+): string {
   return [
     `You are ${chat.bot.name}, a personal assistant bot in Echos.`,
     chat.bot.job ? `Your role: ${chat.bot.job}.` : "",
@@ -238,6 +244,9 @@ function buildInstructions(chat: ChatWithBot, appNames: string[]): string {
       ? `Things you remember:\n${chat.bot.memory.map((memory) => `- ${memory.content}`).join("\n")}`
       : "",
     "Memory guidance: Search memories before relying on a specific remembered detail and before updating or deleting one. Add only durable, useful information such as preferences, stable facts, goals, or projects; honor explicit requests to remember or forget. Search before adding to avoid duplicates, update corrections instead of adding duplicates, and ask when a forget request is ambiguous. Never store secrets or sensitive information. These memories are private to this bot and its owner.",
+    sandboxToolsAvailable
+      ? "Sandbox guidance: call sandbox_prepare before any workspace or desktop operation. Request desktop capability only when the task needs GUI interaction. Shell commands run in an isolated workspace with internet access disabled by default. Read or modify only files in that workspace; never use the shell or desktop to send, post, purchase, submit, or otherwise mutate an external service. Those actions require a connected-app tool and its explicit owner approval. Publish only final files the owner asks to receive. If a tool reports an uncertain outcome, do not repeat it automatically."
+      : "Sandbox tools are not available in this chat. Do not claim to run commands, inspect files, or interact with a desktop.",
     "When an owner denies an app action, do not retry or perform an equivalent action. Clearly say it was not performed.",
     appNames.length > 0
       ? `Connected apps available to you: ${appNames.join(", ")}. Use their tools when the owner asks for something that needs them. Confirm before sending, posting, or deleting anything on the owner’s behalf.`
@@ -442,12 +451,34 @@ export const chatMessage = inngest.createFunction(
             ];
           }),
         ) as ToolSet;
-        const tools = createAgentToolRegistry(guardedComposioTools);
+        const sandboxToolsAvailable =
+          env.SANDBOX_ENABLED === "true" && chat.bot.sandboxToolsEnabled;
+        const sandboxTools = sandboxToolsAvailable
+          ? createSandboxTools({
+              chatId,
+              userId,
+              dispatch: ({ operation, input, toolCallId }) =>
+                dispatchSandboxTool({
+                  chatId,
+                  userId,
+                  botId: chat.bot.id,
+                  assistantMessageId,
+                  toolCallId,
+                  operation,
+                  input,
+                }),
+            })
+          : {};
+        const tools = createAgentToolRegistry(
+          guardedComposioTools,
+          sandboxTools,
+        );
         const result = streamText({
           model: nvidiaModels.minimaxM31Flash,
           instructions: buildInstructions(
             chat,
             availableApps.map((connection) => connection.toolkitName),
+            sandboxToolsAvailable,
           ),
           messages: await convertToModelMessages(messages),
           tools,

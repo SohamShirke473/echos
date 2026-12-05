@@ -21,6 +21,7 @@ export type ChatWithMember = {
     job: string;
     avatar: number;
     instructions: string;
+    sandboxToolsEnabled: boolean;
   };
 };
 
@@ -39,6 +40,7 @@ function toChatWithMember(chat: ChatWithBot): ChatWithMember {
       job: chat.bot.job,
       avatar: chat.bot.avatar,
       instructions: chat.bot.instructions,
+      sandboxToolsEnabled: chat.bot.sandboxToolsEnabled,
     },
   };
 }

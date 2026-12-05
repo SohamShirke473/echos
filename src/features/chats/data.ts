@@ -15,6 +15,7 @@ export type ChatWithBot = {
     job: string;
     avatar: number;
     instructions: string;
+    sandboxToolsEnabled: boolean;
     memory: MemoryRecord[];
   };
 };
@@ -32,6 +33,7 @@ export async function getChatWithBot(
       botJob: bots.job,
       botAvatar: bots.avatar,
       botInstructions: bots.instructions,
+      botSandboxToolsEnabled: bots.sandboxToolsEnabled,
       botMemory: bots.memory,
     })
     .from(chats)
@@ -63,6 +65,7 @@ export async function getChatWithBot(
       job: row.botJob,
       avatar: row.botAvatar,
       instructions: row.botInstructions,
+      sandboxToolsEnabled: row.botSandboxToolsEnabled,
       memory: row.botMemory,
     },
   };

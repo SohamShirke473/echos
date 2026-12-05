@@ -40,6 +40,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { getBotAvatarSeed, getRandomBotAvatarId } from "@/features/bots/avatar";
 import { BotAppAccess } from "@/features/bots/components/bot-app-access";
 import { BotAvatarImage } from "@/features/bots/components/bot-avatar-image";
+import { BotSandboxAccess } from "@/features/bots/components/bot-sandbox-access";
 import { useBotMutations } from "@/features/bots/hooks/use-bot-mutations";
 import { type BotFormValues, botFormSchema } from "@/features/bots/schema";
 
@@ -47,12 +48,14 @@ type BotSettingsDialogProps = {
   botId: string;
   chatId: string;
   initialValues: BotFormValues;
+  initialSandboxToolsEnabled: boolean;
 };
 
 export function BotSettingsDialog({
   botId,
   chatId,
   initialValues,
+  initialSandboxToolsEnabled,
 }: BotSettingsDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -258,6 +261,14 @@ export function BotSettingsDialog({
 
               <div className="min-w-0 rounded-2xl border bg-card p-4 sm:col-span-2">
                 <BotAppAccess botId={botId} open={open} />
+              </div>
+
+              <div className="min-w-0 rounded-2xl border bg-card p-4 sm:col-span-2">
+                <BotSandboxAccess
+                  botId={botId}
+                  initialEnabled={initialSandboxToolsEnabled}
+                  open={open}
+                />
               </div>
             </FieldGroup>
 

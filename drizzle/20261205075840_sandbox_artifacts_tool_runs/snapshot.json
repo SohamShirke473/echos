@@ -1,0 +1,1388 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "94554849-8758-4af4-90f7-56381672f0d4",
+  "prevIds": [
+    "08e51193-37a6-4bc9-920e-4504c4d0d3f8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "artifact_kind"
+      ],
+      "writes": [
+        "s|enum|public.artifact_kind",
+        "n|enum|public.artifact_kind",
+        "e|enum|public.artifact_kind",
+        "n|type|public.artifact_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "sandbox_session_state"
+      ],
+      "writes": [
+        "s|enum|public.sandbox_session_state",
+        "n|enum|public.sandbox_session_state",
+        "e|enum|public.sandbox_session_state",
+        "n|type|public.sandbox_session_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "sandbox_tool_run_state"
+      ],
+      "writes": [
+        "s|enum|public.sandbox_tool_run_state",
+        "n|enum|public.sandbox_tool_run_state",
+        "e|enum|public.sandbox_tool_run_state",
+        "n|type|public.sandbox_tool_run_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "artifacts"
+      ],
+      "writes": [
+        "s|tbl|public.artifacts",
+        "n|tbl|public.artifacts",
+        "e|tbl|public.artifacts",
+        "n|rel|public.artifacts",
+        "n|type|public.artifacts",
+        "n|rel|public.artifacts_pkey",
+        "n|rel|public.artifacts_object_key_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.artifact_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sandbox_sessions"
+      ],
+      "writes": [
+        "s|tbl|public.sandbox_sessions",
+        "n|tbl|public.sandbox_sessions",
+        "e|tbl|public.sandbox_sessions",
+        "n|rel|public.sandbox_sessions",
+        "n|type|public.sandbox_sessions",
+        "n|rel|public.sandbox_sessions_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.sandbox_session_state"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "sandbox_tool_runs"
+      ],
+      "writes": [
+        "s|tbl|public.sandbox_tool_runs",
+        "n|tbl|public.sandbox_tool_runs",
+        "e|tbl|public.sandbox_tool_runs",
+        "n|rel|public.sandbox_tool_runs",
+        "n|type|public.sandbox_tool_runs",
+        "n|rel|public.sandbox_tool_runs_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.sandbox_tool_run_state"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "artifacts",
+        "artifacts_user_chat_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.artifacts_user_chat_created_at_idx",
+        "n|idx|public.artifacts_user_chat_created_at_idx",
+        "e|idx|public.artifacts_user_chat_created_at_idx",
+        "n|rel|public.artifacts_user_chat_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.artifacts",
+        "n|sch|public",
+        "n|col|public.artifacts.user_id",
+        "n|col|public.artifacts.chat_id",
+        "n|col|public.artifacts.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "artifacts",
+        "artifacts_message_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.artifacts_message_id_idx",
+        "n|idx|public.artifacts_message_id_idx",
+        "e|idx|public.artifacts_message_id_idx",
+        "n|rel|public.artifacts_message_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.artifacts",
+        "n|sch|public",
+        "n|col|public.artifacts.message_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sandbox_sessions",
+        "sandbox_sessions_chat_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.sandbox_sessions_chat_id_idx",
+        "n|idx|public.sandbox_sessions_chat_id_idx",
+        "e|idx|public.sandbox_sessions_chat_id_idx",
+        "n|rel|public.sandbox_sessions_chat_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_sessions",
+        "n|sch|public",
+        "n|col|public.sandbox_sessions.chat_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sandbox_sessions",
+        "sandbox_sessions_provider_session_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.sandbox_sessions_provider_session_id_idx",
+        "n|idx|public.sandbox_sessions_provider_session_id_idx",
+        "e|idx|public.sandbox_sessions_provider_session_id_idx",
+        "n|rel|public.sandbox_sessions_provider_session_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_sessions",
+        "n|sch|public",
+        "n|col|public.sandbox_sessions.provider",
+        "n|col|public.sandbox_sessions.provider_session_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sandbox_sessions",
+        "sandbox_sessions_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.sandbox_sessions_user_id_idx",
+        "n|idx|public.sandbox_sessions_user_id_idx",
+        "e|idx|public.sandbox_sessions_user_id_idx",
+        "n|rel|public.sandbox_sessions_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_sessions",
+        "n|sch|public",
+        "n|col|public.sandbox_sessions.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sandbox_sessions",
+        "sandbox_sessions_state_expires_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.sandbox_sessions_state_expires_at_idx",
+        "n|idx|public.sandbox_sessions_state_expires_at_idx",
+        "e|idx|public.sandbox_sessions_state_expires_at_idx",
+        "n|rel|public.sandbox_sessions_state_expires_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_sessions",
+        "n|sch|public",
+        "n|col|public.sandbox_sessions.state",
+        "n|col|public.sandbox_sessions.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sandbox_tool_runs",
+        "sandbox_tool_runs_message_call_idx"
+      ],
+      "writes": [
+        "s|idx|public.sandbox_tool_runs_message_call_idx",
+        "n|idx|public.sandbox_tool_runs_message_call_idx",
+        "e|idx|public.sandbox_tool_runs_message_call_idx",
+        "n|rel|public.sandbox_tool_runs_message_call_idx"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_tool_runs",
+        "n|sch|public",
+        "n|col|public.sandbox_tool_runs.assistant_message_id",
+        "n|col|public.sandbox_tool_runs.tool_call_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sandbox_tool_runs",
+        "sandbox_tool_runs_chat_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.sandbox_tool_runs_chat_created_at_idx",
+        "n|idx|public.sandbox_tool_runs_chat_created_at_idx",
+        "e|idx|public.sandbox_tool_runs_chat_created_at_idx",
+        "n|rel|public.sandbox_tool_runs_chat_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_tool_runs",
+        "n|sch|public",
+        "n|col|public.sandbox_tool_runs.chat_id",
+        "n|col|public.sandbox_tool_runs.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sandbox_tool_runs",
+        "sandbox_tool_runs_state_idx"
+      ],
+      "writes": [
+        "s|idx|public.sandbox_tool_runs_state_idx",
+        "n|idx|public.sandbox_tool_runs_state_idx",
+        "e|idx|public.sandbox_tool_runs_state_idx",
+        "n|rel|public.sandbox_tool_runs_state_idx"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_tool_runs",
+        "n|sch|public",
+        "n|col|public.sandbox_tool_runs.state"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "artifacts"
+      ],
+      "writes": [
+        "s|fk|public.artifacts.artifacts_chat_id_chats_id_fkey",
+        "n|fk|public.artifacts.artifacts_chat_id_chats_id_fkey",
+        "e|fk|public.artifacts.artifacts_chat_id_chats_id_fkey",
+        "n|con|public.artifacts.artifacts_chat_id_chats_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.artifacts",
+        "n|sch|public",
+        "n|tbl|public.chats",
+        "n|sch|public",
+        "n|col|public.artifacts.chat_id",
+        "n|col|public.chats.id",
+        "e|uniqueness|public.chats.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sandbox_sessions"
+      ],
+      "writes": [
+        "s|fk|public.sandbox_sessions.sandbox_sessions_chat_id_chats_id_fkey",
+        "n|fk|public.sandbox_sessions.sandbox_sessions_chat_id_chats_id_fkey",
+        "e|fk|public.sandbox_sessions.sandbox_sessions_chat_id_chats_id_fkey",
+        "n|con|public.sandbox_sessions.sandbox_sessions_chat_id_chats_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_sessions",
+        "n|sch|public",
+        "n|tbl|public.chats",
+        "n|sch|public",
+        "n|col|public.sandbox_sessions.chat_id",
+        "n|col|public.chats.id",
+        "e|uniqueness|public.chats.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sandbox_tool_runs"
+      ],
+      "writes": [
+        "s|fk|public.sandbox_tool_runs.sandbox_tool_runs_chat_id_chats_id_fkey",
+        "n|fk|public.sandbox_tool_runs.sandbox_tool_runs_chat_id_chats_id_fkey",
+        "e|fk|public.sandbox_tool_runs.sandbox_tool_runs_chat_id_chats_id_fkey",
+        "n|con|public.sandbox_tool_runs.sandbox_tool_runs_chat_id_chats_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_tool_runs",
+        "n|sch|public",
+        "n|tbl|public.chats",
+        "n|sch|public",
+        "n|col|public.sandbox_tool_runs.chat_id",
+        "n|col|public.chats.id",
+        "e|uniqueness|public.chats.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "artifacts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sandbox_sessions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sandbox_tool_runs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "artifact_kind",
+        "values": [
+          "document",
+          "screenshot",
+          "other",
+          "internal_screen"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sandbox_session_state",
+        "values": [
+          "running",
+          "paused",
+          "destroyed",
+          "expired"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "sandbox_tool_run_state",
+        "values": [
+          "pending",
+          "running",
+          "completed",
+          "failed",
+          "uncertain"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "chat_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "message_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "object_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "filename",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "content_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "size",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "checksum",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "kind",
+        "type": "artifact_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'other'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "chat_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "provider",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "provider_session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "state",
+        "type": "sandbox_session_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'running'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "desktop_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "last_used_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "metadata",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "chat_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "assistant_message_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "tool_call_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "operation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "state",
+        "type": "sandbox_tool_run_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "input",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "result",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "error",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "completed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "artifacts_user_chat_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "chat_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "artifacts_message_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "sandbox_sessions_chat_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "chat_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "sandbox_sessions_provider_session_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "provider",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "provider_session_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "sandbox_sessions_user_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "sandbox_sessions_state_expires_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "state",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "sandbox_tool_runs_message_call_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "assistant_message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "tool_call_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "sandbox_tool_runs_chat_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "chat_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "sandbox_tool_runs_state_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "state",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "artifacts_chat_id_chats_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "chat_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "chats",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "sandbox_sessions_chat_id_chats_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "chat_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "chats",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "sandbox_tool_runs_chat_id_chats_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "chat_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "chats",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "artifacts_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_sessions",
+        "name": "sandbox_sessions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sandbox_tool_runs",
+        "name": "sandbox_tool_runs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "artifacts",
+        "name": "artifacts_object_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "object_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

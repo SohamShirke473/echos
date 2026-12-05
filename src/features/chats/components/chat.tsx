@@ -8,7 +8,7 @@ import {
   type UIMessage,
 } from "ai";
 import { SparklesIcon } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Empty,
   EmptyDescription,
@@ -33,6 +33,11 @@ import { Trace, TraceIcon, TraceLine, TraceTitle } from "@/components/ui/trace";
 import { getBotAvatarSeed } from "@/features/bots/avatar";
 import { BotAvatarImage } from "@/features/bots/components/bot-avatar-image";
 import type { ChatWithMember } from "@/features/chats/actions";
+import { ChatArtifactViewer } from "@/features/chats/components/chat-artifact-viewer";
+import {
+  type ChatArtifact,
+  getChatArtifacts,
+} from "@/features/chats/components/chat-artifacts";
 import { ChatComposer } from "@/features/chats/components/chat-composer";
 import { ChatMessage } from "@/features/chats/components/chat-message";
 import { chatQueryKeys } from "@/features/chats/queries";
@@ -128,6 +133,24 @@ export function Chat({ chat, initialMessages }: ChatProps) {
     },
   });
 
+  const artifacts = useMemo(() => getChatArtifacts(messages), [messages]);
+  const [selectedArtifact, setSelectedArtifact] = useState<ChatArtifact | null>(
+    null,
+  );
+  const latestArtifact = artifacts.at(-1);
+  const lastObservedArtifactId = useRef(latestArtifact?.id ?? null);
+
+  useEffect(() => {
+    if (
+      !latestArtifact ||
+      lastObservedArtifactId.current === latestArtifact.id
+    ) {
+      return;
+    }
+    lastObservedArtifactId.current = latestArtifact.id;
+    setSelectedArtifact(latestArtifact);
+  }, [latestArtifact]);
+
   const handleSend = useCallback(
     (text: string) => {
       void sendMessage({ text });
@@ -159,62 +182,71 @@ export function Chat({ chat, initialMessages }: ChatProps) {
   const showThinkingPlaceholder = isBusy && lastMessage?.role !== "assistant";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {messages.length === 0 ? (
-        <ChatEmptyState chat={chat} />
-      ) : (
-        <MessageScrollerProvider autoScroll defaultScrollPosition="end">
-          <MessageScroller className="min-h-0 flex-1">
-            <MessageScrollerViewport
-              aria-label={`Conversation with ${chat.member.name}`}
-            >
-              <MessageScrollerContent
-                aria-busy={isBusy}
-                className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6"
+    <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {messages.length === 0 ? (
+          <ChatEmptyState chat={chat} />
+        ) : (
+          <MessageScrollerProvider autoScroll defaultScrollPosition="end">
+            <MessageScroller className="min-h-0 flex-1">
+              <MessageScrollerViewport
+                aria-label={`Conversation with ${chat.member.name}`}
               >
-                {messages.map((message, index) => (
-                  <MessageScrollerItem
-                    key={message.id}
-                    messageId={message.id}
-                    scrollAnchor={message.role === "user"}
-                  >
-                    <ChatMessage
-                      message={message}
-                      member={chat.member}
-                      isStreaming={
-                        isBusy &&
-                        index === messages.length - 1 &&
-                        message.role === "assistant"
-                      }
-                      showHeader={
-                        message.role === "assistant" &&
-                        messages[index - 1]?.role !== "assistant"
-                      }
-                      onToolApprovalAction={(id, approved) =>
-                        void addToolApprovalResponse({ id, approved })
-                      }
-                    />
-                  </MessageScrollerItem>
-                ))}
-                {showThinkingPlaceholder && (
-                  <MessageScrollerItem messageId="thinking">
-                    <ThinkingMessage chat={chat} />
-                  </MessageScrollerItem>
-                )}
-              </MessageScrollerContent>
-            </MessageScrollerViewport>
-            <MessageScrollerButton />
-          </MessageScroller>
-        </MessageScrollerProvider>
-      )}
+                <MessageScrollerContent
+                  aria-busy={isBusy}
+                  className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6"
+                >
+                  {messages.map((message, index) => (
+                    <MessageScrollerItem
+                      key={message.id}
+                      messageId={message.id}
+                      scrollAnchor={message.role === "user"}
+                    >
+                      <ChatMessage
+                        message={message}
+                        member={chat.member}
+                        isStreaming={
+                          isBusy &&
+                          index === messages.length - 1 &&
+                          message.role === "assistant"
+                        }
+                        showHeader={
+                          message.role === "assistant" &&
+                          messages[index - 1]?.role !== "assistant"
+                        }
+                        onToolApprovalAction={(id, approved) =>
+                          void addToolApprovalResponse({ id, approved })
+                        }
+                        onArtifactOpenAction={setSelectedArtifact}
+                      />
+                    </MessageScrollerItem>
+                  ))}
+                  {showThinkingPlaceholder && (
+                    <MessageScrollerItem messageId="thinking">
+                      <ThinkingMessage chat={chat} />
+                    </MessageScrollerItem>
+                  )}
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <MessageScrollerButton />
+            </MessageScroller>
+          </MessageScrollerProvider>
+        )}
 
-      <ChatComposer
-        botName={chat.member.name}
-        status={status}
-        error={error}
-        onSend={handleSend}
-        onStop={handleStop}
-        onClearError={clearError}
+        <ChatComposer
+          botName={chat.member.name}
+          status={status}
+          error={error}
+          onSend={handleSend}
+          onStop={handleStop}
+          onClearError={clearError}
+        />
+      </div>
+      <ChatArtifactViewer
+        artifact={selectedArtifact}
+        artifacts={artifacts}
+        onCloseAction={() => setSelectedArtifact(null)}
+        onSelectArtifactAction={setSelectedArtifact}
       />
     </div>
   );

@@ -1,8 +1,11 @@
 import type { ToolSet } from "ai";
 import { createMemoryTools } from "./memory";
 
-export function createAgentToolRegistry(mcpTools: ToolSet = {}) {
-  const builtInTools = createMemoryTools();
+export function createAgentToolRegistry(
+  mcpTools: ToolSet = {},
+  sandboxTools: ToolSet = {},
+) {
+  const builtInTools = { ...createMemoryTools(), ...sandboxTools };
   const conflicts = Object.keys(mcpTools).filter(
     (name) => name in builtInTools,
   );

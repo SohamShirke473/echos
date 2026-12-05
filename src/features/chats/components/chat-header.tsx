@@ -24,6 +24,7 @@ export function ChatHeader({ chat }: ChatHeaderProps) {
           avatar: chat.member.avatar,
           instructions: chat.member.instructions,
         }}
+        initialSandboxToolsEnabled={chat.member.sandboxToolsEnabled}
       />
     </header>
   );

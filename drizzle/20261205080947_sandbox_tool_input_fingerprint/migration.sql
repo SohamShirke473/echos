@@ -1,0 +1,2 @@
+ALTER TABLE "sandbox_tool_runs" RENAME COLUMN "input" TO "input_fingerprint";--> statement-breakpoint
+ALTER TABLE "sandbox_tool_runs" ALTER COLUMN "input_fingerprint" SET DATA TYPE text USING "input_fingerprint"::text;

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -28,6 +29,9 @@ export const bots = pgTable(
     job: text("job").notNull().default(""),
     avatar: integer("avatar").notNull(),
     instructions: text("instructions").notNull().default(""),
+    sandboxToolsEnabled: boolean("sandbox_tools_enabled")
+      .notNull()
+      .default(false),
     memory: jsonb("memory")
       .$type<MemoryRecord[]>()
       .notNull()

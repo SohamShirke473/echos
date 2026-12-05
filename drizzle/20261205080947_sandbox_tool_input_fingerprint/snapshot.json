@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ad443185-4bb8-4f5f-a813-39d29e9ae09b",
+  "prevIds": [
+    "94554849-8758-4af4-90f7-56381672f0d4"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sandbox_tool_runs",
+        "input"
+      ],
+      "writes": [
+        "s|col|public.sandbox_tool_runs.input",
+        "n|col|public.sandbox_tool_runs.input",
+        "s|col|public.sandbox_tool_runs.input_fingerprint",
+        "n|col|public.sandbox_tool_runs.input_fingerprint"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_tool_runs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sandbox_tool_runs",
+        "input_fingerprint"
+      ],
+      "writes": [
+        "s|colprop|public.sandbox_tool_runs.input_fingerprint.type",
+        "s|colprop|public.sandbox_tool_runs.input_fingerprint.default"
+      ],
+      "reads": [
+        "n|tbl|public.sandbox_tool_runs",
+        "n|sch|public",
+        "n|col|public.sandbox_tool_runs.input_fingerprint"
+      ],
+      "sqlHash": "a649c0eef2fd42ea"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"sandbox_tool_runs\",\"input\"]",
+      "set": {
+        "name": "input_fingerprint"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"sandbox_tool_runs\",\"input_fingerprint\"]",
+      "set": {
+        "type": "text"
+      }
+    }
+  ]
+}
