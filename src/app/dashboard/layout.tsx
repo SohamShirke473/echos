@@ -1,6 +1,17 @@
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { Suspense } from "react";
+import {
+  Sidebar,
+  SidebarInset,
+  SidebarProvider,
+} from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { getDmChannels } from "@/modules/chat";
 import { WorkspaceHeader, WorkspaceSidebar } from "@/modules/dashboard";
+
+async function DashboardSidebar() {
+  const channels = await getDmChannels();
+  return <WorkspaceSidebar channels={channels} />;
+}
 
 export default function DashboardLayout({
   children,
@@ -8,10 +19,14 @@ export default function DashboardLayout({
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <WorkspaceSidebar />
-        <SidebarInset>
+        <Suspense fallback={<Sidebar collapsible="icon" />}>
+          <DashboardSidebar />
+        </Suspense>
+        <SidebarInset className="h-svh overflow-hidden">
           <WorkspaceHeader />
-          <div className="flex flex-1 flex-col">{children}</div>
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {children}
+          </div>
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

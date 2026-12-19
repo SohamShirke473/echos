@@ -1,6 +1,7 @@
 "use client";
 
 import { Archive, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
@@ -24,13 +25,13 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import type { Bot } from "@/db/schema";
 import { cn } from "@/lib/utils";
-import { deleteBot, setBotArchived } from "../actions";
+import { type BotWithDmChannel, deleteBot, setBotArchived } from "../actions";
 import { BotAvatar } from "./bot-avatar";
 import { CreateBotDialog } from "./create-bot-dialog";
 import { UpdateBotDialog } from "./update-bot-dialog";
 
 export interface BotListProps {
-  bots: Bot[];
+  bots: BotWithDmChannel[];
   emptyAvatarSeed?: string;
 }
 
@@ -146,11 +147,17 @@ export function BotList({
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {bots.map((bot) => {
             const isBusy = pendingId === bot.id;
+            const chatHref = bot.dmChannelId
+              ? `/dashboard/chat/${bot.dmChannelId}`
+              : null;
+
             return (
               <article
                 key={bot.id}
                 className={cn(
-                  "group flex min-h-36 flex-col gap-4 rounded-2xl border border-border/60 bg-card/60 p-5 text-card-foreground transition-all hover:border-border hover:bg-card",
+                  "group relative flex min-h-36 flex-col gap-4 rounded-2xl border border-border/60 bg-card/60 p-5 text-card-foreground transition-all hover:border-border hover:bg-card",
+                  chatHref &&
+                    "has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring",
                   isBusy && "pointer-events-none opacity-60",
                 )}
               >
@@ -164,7 +171,16 @@ export function BotList({
                     />
                     <div className="min-w-0">
                       <h2 className="truncate text-base font-medium">
-                        {bot.name}
+                        {chatHref ? (
+                          <Link
+                            href={chatHref}
+                            className="outline-none after:absolute after:inset-0"
+                          >
+                            {bot.name}
+                          </Link>
+                        ) : (
+                          bot.name
+                        )}
                       </h2>
                       <p className="truncate text-sm text-muted-foreground">
                         {bot.job}
@@ -180,7 +196,7 @@ export function BotList({
                           variant="ghost"
                           size="icon-xs"
                           disabled={isBusy}
-                          className="opacity-60 transition-opacity group-hover:opacity-100"
+                          className="relative z-10 opacity-60 transition-opacity group-hover:opacity-100"
                           aria-label={`Actions for ${bot.name}`}
                         />
                       }
@@ -259,41 +275,6 @@ export function BotList({
               {pendingId === deletingBot?.id && (
                 <Spinner className="size-3.5" />
               )}
-              {pendingId === deletingBot?.id ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog
-        open={Boolean(deletingBot)}
-        onOpenChange={(open) => {
-          if (!open && pendingId !== deletingBot?.id) {
-            setDeletingBot(null);
-          }
-        }}
-      >
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete bot?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete{" "}
-              <span className="font-medium text-foreground">
-                {deletingBot?.name}
-              </span>
-              . This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pendingId === deletingBot?.id}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={pendingId === deletingBot?.id}
-              onClick={handleConfirmDelete}
-            >
-              {pendingId === deletingBot?.id && <Spinner className="size-3.5" />}
               {pendingId === deletingBot?.id ? "Deleting..." : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>

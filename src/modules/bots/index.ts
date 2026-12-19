@@ -1,5 +1,6 @@
 export {
   type ActionResult,
+  type BotWithDmChannel,
   createBot,
   deleteBot,
   getBotById,
