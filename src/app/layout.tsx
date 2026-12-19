@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import "./globals.css";
 import { BaseProvider } from "@/components/providers";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={cn(
         "h-full",
         "antialiased",
@@ -44,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               Echos
             </Link>
             <nav className="flex items-center gap-3">
+              <ThemeToggle />
               <Suspense>
                 <Show when="signed-out">
                   <SignInButton mode="redirect">
