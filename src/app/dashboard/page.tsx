@@ -1,29 +1,36 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { BotList, generateAvatarSeed, getBots } from "@/modules/bots";
 
-async function DashboardContent() {
+async function DashboardBots() {
   await auth.protect();
-  const user = await currentUser();
+  const bots = await getBots();
 
+  return <BotList bots={bots} emptyAvatarSeed={generateAvatarSeed()} />;
+}
+
+function DashboardBotsSkeleton() {
   return (
-    <p className="text-sm text-muted-foreground">
-      Welcome back
-      {user?.firstName
-        ? `, ${user.firstName}`
-        : user?.primaryEmailAddress?.emailAddress
-          ? `, ${user.primaryEmailAddress.emailAddress}`
-          : ""}
-      . You are signed in.
-    </p>
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-12 sm:px-10">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-8 w-40 rounded-xl" />
+        <Skeleton className="h-4 w-24 rounded-lg" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Skeleton className="h-36 rounded-2xl" />
+        <Skeleton className="h-36 rounded-2xl" />
+        <Skeleton className="h-36 rounded-2xl" />
+      </div>
+    </div>
   );
 }
 
 export default function DashboardPage() {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 px-6 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-      <Suspense>
-        <DashboardContent />
+    <main className="flex flex-1 flex-col">
+      <Suspense fallback={<DashboardBotsSkeleton />}>
+        <DashboardBots />
       </Suspense>
     </main>
   );

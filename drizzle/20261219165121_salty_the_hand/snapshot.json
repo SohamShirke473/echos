@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "04708af5-41a8-434c-ae72-8ab79bcb16e4",
+  "prevIds": [
+    "0f3b7d4d-71dd-4e36-8bd3-70797cb3509a"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bots",
+        "avatar_style"
+      ],
+      "writes": [
+        "s|col|public.bots.avatar_style",
+        "n|col|public.bots.avatar_style",
+        "e|col|public.bots.avatar_style"
+      ],
+      "reads": [
+        "n|tbl|public.bots",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"bots\",\"avatar_style\"]"
+    }
+  ]
+}
