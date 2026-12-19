@@ -133,3 +133,23 @@
     @apply font-sans;
   }
 }
+
+@keyframes bot-avatar-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+}
+
+.animate-bot-float {
+  animation: bot-avatar-float 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-bot-float {
+    animation: none;
+  }
+}

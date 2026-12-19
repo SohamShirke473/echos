@@ -1,0 +1,1 @@
+ALTER TABLE "bots" ALTER COLUMN "avatar_style" SET DEFAULT 'gaze-3d';
