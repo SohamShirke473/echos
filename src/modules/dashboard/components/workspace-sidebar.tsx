@@ -1,8 +1,9 @@
 "use client";
 
-import { UserButton } from "@clerk/nextjs";
-import { Bot, ChevronsLeft, ChevronsRight, Plus } from "lucide-react";
+import { ClerkLoaded, ClerkLoading, UserButton } from "@clerk/nextjs";
+import { Bot, ChevronsLeft, ChevronsRight, Plus, Search } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -12,19 +13,35 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Kbd } from "@/components/ui/kbd";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { CreateBotDialog } from "@/modules/bots";
+import { Skeleton } from "@/components/ui/skeleton";
+import { BotAvatar, CreateBotDialog } from "@/modules/bots";
+import type { DmChannelItem } from "@/modules/chat";
+import { ChatSearchDialog } from "./chat-search-dialog";
 
-export function WorkspaceSidebar() {
-  const { state, toggleSidebar } = useSidebar();
+export interface WorkspaceSidebarProps {
+  channels?: DmChannelItem[];
+}
+
+export function WorkspaceSidebar({ channels = [] }: WorkspaceSidebarProps) {
+  const { state, toggleSidebar, setOpenMobile } = useSidebar();
+  const pathname = usePathname();
   const [createBotOpen, setCreateBotOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const isCollapsed = state === "collapsed";
 
   return (
@@ -78,28 +95,90 @@ export function WorkspaceSidebar() {
               </Button>
             </div>
           </div>
+
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                type="button"
+                tooltip="Search chats (⌘K)"
+                onClick={() => setSearchOpen(true)}
+                className="border border-sidebar-border/70 bg-sidebar-accent/40 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              >
+                <Search className="size-4 shrink-0" />
+                <span className="flex-1 text-left">Search</span>
+                <Kbd className="ml-auto text-[10px] group-data-[collapsible=icon]:hidden">
+                  ⌘K
+                </Kbd>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
         </SidebarHeader>
 
-        <SidebarContent />
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Chats</SidebarGroupLabel>
+            <SidebarGroupContent>
+              {channels.length === 0 ? (
+                <p className="px-2 py-1.5 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+                  No chats yet
+                </p>
+              ) : (
+                <SidebarMenu>
+                  {channels.map((channel) => {
+                    const href = `/dashboard/chat/${channel.id}`;
+                    const isActive = pathname === href;
+
+                    return (
+                      <SidebarMenuItem key={channel.id}>
+                        <SidebarMenuButton
+                          isActive={isActive}
+                          tooltip={channel.bot.name}
+                          onClick={() => setOpenMobile(false)}
+                          render={<Link href={href} />}
+                        >
+                          <BotAvatar
+                            seed={channel.bot.avatarSeed}
+                            size={20}
+                            alt={`${channel.bot.name} avatar`}
+                            className="rounded-md"
+                          />
+                          <span className="truncate">{channel.bot.name}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              )}
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
 
         <SidebarFooter className="p-2">
           <div className="flex items-center justify-between gap-2 px-1 py-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
             <div className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
-              <UserButton
-                showName
-                appearance={{
-                  elements: {
-                    rootBox: "w-full",
-                    userButtonTrigger:
-                      "w-full justify-start! rounded-xl px-1.5 py-1 hover:bg-sidebar-accent focus:shadow-none",
-                    userButtonBox:
-                      "flex-row-reverse! gap-2.5 group-data-[collapsible=icon]:gap-0",
-                    userButtonOuterIdentifier:
-                      "truncate text-sm font-medium text-sidebar-foreground group-data-[collapsible=icon]:hidden",
-                    avatarBox: "size-7 shrink-0",
-                  },
-                }}
-              />
+              <ClerkLoading>
+                <div className="flex items-center gap-2.5 px-1.5 py-1 group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0">
+                  <Skeleton className="size-7 shrink-0 rounded-full" />
+                  <Skeleton className="h-4 w-24 rounded-md group-data-[collapsible=icon]:hidden" />
+                </div>
+              </ClerkLoading>
+              <ClerkLoaded>
+                <UserButton
+                  showName
+                  appearance={{
+                    elements: {
+                      rootBox: "w-full",
+                      userButtonTrigger:
+                        "w-full justify-start! rounded-xl px-1.5 py-1 hover:bg-sidebar-accent focus:shadow-none",
+                      userButtonBox:
+                        "flex-row-reverse! gap-2.5 group-data-[collapsible=icon]:gap-0",
+                      userButtonOuterIdentifier:
+                        "truncate text-sm font-medium text-sidebar-foreground group-data-[collapsible=icon]:hidden",
+                      avatarBox: "size-7 shrink-0",
+                    },
+                  }}
+                />
+              </ClerkLoaded>
             </div>
             <ThemeToggle />
           </div>
@@ -109,6 +188,11 @@ export function WorkspaceSidebar() {
       </Sidebar>
 
       <CreateBotDialog open={createBotOpen} onOpenChange={setCreateBotOpen} />
+      <ChatSearchDialog
+        channels={channels}
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+      />
     </>
   );
 }
