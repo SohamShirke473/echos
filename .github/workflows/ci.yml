@@ -35,7 +35,9 @@ jobs:
         run: pnpm exec biome check src/app src/db src/actions src/modules src/workflows src/env.ts src/proxy.ts src/instrumentation.ts
 
       - name: Typecheck
-        run: pnpm exec tsc --noEmit
+        run: |
+          pnpm exec next typegen
+          pnpm exec tsc --noEmit
 
       - name: Build
         env:
