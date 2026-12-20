@@ -18,6 +18,7 @@ import { extractMentionedBotIds } from "@/modules/chat/mentions";
 import type { ChatUIMessage } from "@/modules/chat/queries";
 import { createBotMcpSession } from "@/modules/connections/composio";
 import { createMemoryTools, searchMemoriesForBot } from "@/modules/memories";
+import { createWebSearchTools, isWebSearchEnabled } from "@/modules/search";
 
 export const maxDuration = 60;
 
@@ -274,6 +275,18 @@ export async function POST(req: Request) {
 
   instructions = `${instructions}\n\n${memoryInstruction}`;
 
+  const webSearchTools = createWebSearchTools();
+  if (isWebSearchEnabled()) {
+    const webSearchInstruction = [
+      "## Web Search",
+      "You have default web search tools (`webSearch`, `getWebPageContents`) powered by Exa.",
+      "- Use `webSearch` when the user asks about recent events, up-to-date facts, current documentation, or anything that benefits from live web verification.",
+      "- Use `getWebPageContents` when the user shares specific URLs or when you need deeper content from a search result page.",
+      "- Cite sources inline using markdown links (`[Title](url)`) whenever you rely on web search results.",
+    ].join("\n");
+    instructions = `${instructions}\n\n${webSearchInstruction}`;
+  }
+
   const assignedConnections = await db
     .select({
       id: connections.id,
@@ -357,9 +370,10 @@ export async function POST(req: Request) {
     messages: modelMessages,
     tools: {
       ...memoryTools,
+      ...webSearchTools,
       ...mcpTools,
     },
-    stopWhen: isStepCount(assignedConnections.length > 0 ? 10 : 5),
+    stopWhen: isStepCount(assignedConnections.length > 0 ? 10 : 8),
     onFinish: closeMcpClient,
     onAbort: closeMcpClient,
     onError: closeMcpClient,

@@ -7,6 +7,7 @@ export const env = createEnv({
     CLERK_SECRET_KEY: z.string().min(1),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
     COMPOSIO_API_KEY: z.string().min(1),
+    EXA_API_KEY: z.string().min(1).optional(),
     WORKFLOW_TARGET_WORLD: z
       .string()
       .min(1)

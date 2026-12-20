@@ -7,6 +7,7 @@ import {
   ArrowUp,
   Bot as BotIcon,
   Brain,
+  Globe,
   Settings2,
   Square,
 } from "lucide-react";
@@ -83,6 +84,41 @@ function getMemoryActivityLabels(message: ChatUIMessage): string[] {
     else if (name === "deleteMemory") labels.add("Removed from memory");
   }
   return Array.from(labels);
+}
+
+function getWebSearchActivity(message: ChatUIMessage): {
+  runningLabel: string | null;
+  completedLabels: string[];
+} {
+  let runningLabel: string | null = null;
+  const completed = new Set<string>();
+
+  for (const part of message.parts) {
+    if (!isToolUIPart(part)) {
+      continue;
+    }
+    const name = getToolName(part);
+    if (name !== "webSearch" && name !== "getWebPageContents") {
+      continue;
+    }
+
+    if (part.state === "output-available") {
+      completed.add(
+        name === "webSearch" ? "Searched the web" : "Read web page",
+      );
+    } else if (
+      part.state === "input-streaming" ||
+      part.state === "input-available"
+    ) {
+      runningLabel =
+        name === "webSearch" ? "Searching the web..." : "Reading web page...";
+    }
+  }
+
+  return {
+    runningLabel,
+    completedLabels: Array.from(completed),
+  };
 }
 
 function AssistantAvatar({ bot }: { bot: ChatBotSummary | null }) {
@@ -576,6 +612,9 @@ export function ChatView({ channel }: ChatViewProps) {
                     const memoryLabels = isUser
                       ? []
                       : getMemoryActivityLabels(message);
+                    const webSearchActivity = isUser
+                      ? { runningLabel: null, completedLabels: [] }
+                      : getWebSearchActivity(message);
                     const isAssistantWaiting =
                       !isUser &&
                       isLastMessage &&
@@ -585,6 +624,7 @@ export function ChatView({ channel }: ChatViewProps) {
                     if (
                       !text &&
                       memoryLabels.length === 0 &&
+                      webSearchActivity.completedLabels.length === 0 &&
                       !isAssistantWaiting
                     ) {
                       return null;
@@ -624,12 +664,28 @@ export function ChatView({ channel }: ChatViewProps) {
                             ) : isAssistantWaiting ? (
                               <div className="flex items-center gap-2 py-1 text-sm text-muted-foreground">
                                 <Spinner className="size-3.5" />
-                                <span>Thinking...</span>
+                                <span>
+                                  {webSearchActivity.runningLabel ??
+                                    "Thinking..."}
+                                </span>
                               </div>
                             ) : (
                               <>
-                                {memoryLabels.length > 0 && (
+                                {(memoryLabels.length > 0 ||
+                                  webSearchActivity.completedLabels.length >
+                                    0) && (
                                   <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                                    {webSearchActivity.completedLabels.map(
+                                      (label) => (
+                                        <span
+                                          key={label}
+                                          className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground"
+                                        >
+                                          <Globe className="size-3" />
+                                          {label}
+                                        </span>
+                                      ),
+                                    )}
                                     {memoryLabels.map((label) => (
                                       <span
                                         key={label}
