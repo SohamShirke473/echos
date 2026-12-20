@@ -20,6 +20,7 @@ services:
       DATABASE_URL: postgresql://postgres:password@db:5432/echos
       WORKFLOW_TARGET_WORLD: "@workflow/world-postgres"
       WORKFLOW_POSTGRES_URL: postgresql://postgres:password@db:5432/echos
+      WORKFLOW_POSTGRES_WORKER_CONCURRENCY: "8"
 
 volumes:
   pgdata:

@@ -1,6 +1,13 @@
 "use client";
 
-import { Archive, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Archive,
+  Brain,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -25,6 +32,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import type { Bot } from "@/db/schema";
 import { cn } from "@/lib/utils";
+import { BotMemoriesDialog } from "@/modules/memories/components/bot-memories-dialog";
 import { type BotWithDmChannel, deleteBot, setBotArchived } from "../actions";
 import { BotAvatar } from "./bot-avatar";
 import { CreateBotDialog } from "./create-bot-dialog";
@@ -42,6 +50,7 @@ export function BotList({
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
   const [editingBot, setEditingBot] = useState<Bot | null>(null);
+  const [memoriesBot, setMemoriesBot] = useState<Bot | null>(null);
   const [deletingBot, setDeletingBot] = useState<Bot | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -208,6 +217,10 @@ export function BotList({
                         <Pencil className="size-4" />
                         <span>Edit</span>
                       </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setMemoriesBot(bot)}>
+                        <Brain className="size-4" />
+                        <span>Memories</span>
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => handleArchive(bot.id)}>
                         <Archive className="size-4" />
                         <span>Archive</span>
@@ -241,6 +254,13 @@ export function BotList({
         open={Boolean(editingBot)}
         onOpenChange={(open) => {
           if (!open) setEditingBot(null);
+        }}
+      />
+      <BotMemoriesDialog
+        bot={memoriesBot}
+        open={Boolean(memoriesBot)}
+        onOpenChange={(open) => {
+          if (!open) setMemoriesBot(null);
         }}
       />
 

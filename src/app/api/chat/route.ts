@@ -4,6 +4,7 @@ import {
   convertToModelMessages,
   createIdGenerator,
   createUIMessageStreamResponse,
+  isStepCount,
   streamText,
   toUIMessageStream,
 } from "ai";
@@ -14,6 +15,7 @@ import { channels, messages } from "@/db/schema";
 import "@/env";
 import { extractMentionedBotIds } from "@/modules/chat/mentions";
 import type { ChatUIMessage } from "@/modules/chat/queries";
+import { createMemoryTools, searchMemoriesForBot } from "@/modules/memories";
 
 export const maxDuration = 60;
 
@@ -227,12 +229,62 @@ export async function POST(req: Request) {
     });
   }
 
+  const latestUserMessage = [...incomingMessages]
+    .reverse()
+    .find((msg) => msg.role === "user");
+  const latestUserText = latestUserMessage
+    ? getTextFromParts(latestUserMessage.parts)
+    : "";
+
+  let retrievedMemories: Awaited<ReturnType<typeof searchMemoriesForBot>> = [];
+  if (latestUserText.trim().length > 0) {
+    try {
+      retrievedMemories = await searchMemoriesForBot({
+        ownerId: userId,
+        botId: respondingBot.id,
+        query: latestUserText,
+      });
+    } catch (error) {
+      console.error("Failed to retrieve bot memories:", error);
+    }
+  }
+
+  const memoryLines =
+    retrievedMemories.length > 0
+      ? retrievedMemories
+          .map(
+            (item) => `- [id: ${item.id}] (${item.category}) ${item.content}`,
+          )
+          .join("\n")
+      : "- None retrieved for this message.";
+
+  const memoryInstruction = [
+    "## Long-term Memory",
+    "Relevant memories you have saved for this user:",
+    memoryLines,
+    "",
+    "You have memory tools (`saveMemory`, `updateMemory`, `deleteMemory`, `searchMemories`).",
+    "- Save durable facts, preferences, goals, standing instructions, project context, or decisions.",
+    "- If an existing memory above changed or can be refined, call `updateMemory` with its `id` instead of creating a duplicate.",
+    "- Call `deleteMemory` if a saved memory is outdated or the user asks you to forget it.",
+    "- Do not save transient chitchat or one-off questions.",
+  ].join("\n");
+
+  instructions = `${instructions}\n\n${memoryInstruction}`;
+
   const modelMessages = await convertToModelMessages(messagesForModel);
 
   const result = streamText({
     model: google(DEFAULT_MODEL),
     instructions,
     messages: modelMessages,
+    tools: createMemoryTools({
+      ownerId: userId,
+      botId: respondingBot.id,
+      channelId: channel.id,
+      sourceMessageId: latestUserMessage?.id ?? null,
+    }),
+    stopWhen: isStepCount(5),
   });
 
   const targetBot = respondingBot;

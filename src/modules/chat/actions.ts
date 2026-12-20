@@ -1,11 +1,11 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db";
 import { bots, channelBots, channels } from "@/db/schema";
+import { requireUserId } from "@/lib/auth";
 import type { ActionResult } from "@/modules/bots";
 import {
   type CreateGroupInput,
@@ -15,14 +15,6 @@ import {
 } from "./schema";
 
 const channelIdSchema = z.uuid("Invalid channel ID");
-
-async function requireUserId(): Promise<string> {
-  const { userId } = await auth();
-  if (!userId) {
-    throw new Error("Unauthorized");
-  }
-  return userId;
-}
 
 export async function createGroupChannel(
   input: CreateGroupInput,
