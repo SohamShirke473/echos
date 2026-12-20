@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,7 +65,12 @@ export function WorkspaceSidebar({
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [connectionsOpen, setConnectionsOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const isCollapsed = state === "collapsed";
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <>
@@ -237,29 +242,38 @@ export function WorkspaceSidebar({
         <SidebarFooter className="p-2">
           <div className="flex items-center justify-between gap-2 px-1 py-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
             <div className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
-              <ClerkLoading>
+              {!mounted ? (
                 <div className="flex items-center gap-2.5 px-1.5 py-1 group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0">
                   <Skeleton className="size-7 shrink-0 rounded-full" />
                   <Skeleton className="h-4 w-24 rounded-md group-data-[collapsible=icon]:hidden" />
                 </div>
-              </ClerkLoading>
-              <ClerkLoaded>
-                <UserButton
-                  showName
-                  appearance={{
-                    elements: {
-                      rootBox: "w-full",
-                      userButtonTrigger:
-                        "w-full justify-start! rounded-xl px-1.5 py-1 hover:bg-sidebar-accent focus:shadow-none",
-                      userButtonBox:
-                        "flex-row-reverse! gap-2.5 group-data-[collapsible=icon]:gap-0",
-                      userButtonOuterIdentifier:
-                        "truncate text-sm font-medium text-sidebar-foreground group-data-[collapsible=icon]:hidden",
-                      avatarBox: "size-7 shrink-0",
-                    },
-                  }}
-                />
-              </ClerkLoaded>
+              ) : (
+                <>
+                  <ClerkLoading>
+                    <div className="flex items-center gap-2.5 px-1.5 py-1 group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0">
+                      <Skeleton className="size-7 shrink-0 rounded-full" />
+                      <Skeleton className="h-4 w-24 rounded-md group-data-[collapsible=icon]:hidden" />
+                    </div>
+                  </ClerkLoading>
+                  <ClerkLoaded>
+                    <UserButton
+                      showName
+                      appearance={{
+                        elements: {
+                          rootBox: "w-full",
+                          userButtonTrigger:
+                            "w-full justify-start! rounded-xl px-1.5 py-1 hover:bg-sidebar-accent focus:shadow-none",
+                          userButtonBox:
+                            "flex-row-reverse! gap-2.5 group-data-[collapsible=icon]:gap-0",
+                          userButtonOuterIdentifier:
+                            "truncate text-sm font-medium text-sidebar-foreground group-data-[collapsible=icon]:hidden",
+                          avatarBox: "size-7 shrink-0",
+                        },
+                      }}
+                    />
+                  </ClerkLoaded>
+                </>
+              )}
             </div>
             <ThemeToggle />
           </div>

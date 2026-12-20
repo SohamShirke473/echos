@@ -4,6 +4,7 @@ import { withWorkflow } from "workflow/next";
 const nextConfig: NextConfig = {
   /* config options here */
   output: "standalone",
+  serverExternalPackages: ["@browserbasehq/stagehand"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

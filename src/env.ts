@@ -8,6 +8,9 @@ export const env = createEnv({
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
     COMPOSIO_API_KEY: z.string().min(1),
     EXA_API_KEY: z.string().min(1).optional(),
+    CLOUDFLARE_ACCOUNT_ID: z.string().min(1).optional(),
+    CLOUDFLARE_API_TOKEN: z.string().min(1).optional(),
+    STAGEHAND_MODEL: z.string().min(1).default("google/gemini-3.1-flash-lite"),
     WORKFLOW_TARGET_WORLD: z
       .string()
       .min(1)
