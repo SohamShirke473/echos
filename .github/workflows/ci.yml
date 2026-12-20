@@ -43,4 +43,5 @@ jobs:
         env:
           SKIP_ENV_VALIDATION: "1"
           NEXT_TELEMETRY_DISABLED: "1"
+          DATABASE_URL: "postgresql://postgres:password@localhost:5432/echos"
         run: pnpm build
