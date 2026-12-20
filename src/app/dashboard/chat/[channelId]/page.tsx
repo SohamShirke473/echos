@@ -2,7 +2,8 @@ import { auth } from "@clerk/nextjs/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChatView, getChatByChannelId } from "@/modules/chat";
+import { ChatView } from "@/modules/chat";
+import { getChatByChannelId } from "@/modules/chat/queries";
 
 async function ChatPageContent({
   params,

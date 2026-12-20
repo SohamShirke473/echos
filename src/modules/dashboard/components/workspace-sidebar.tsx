@@ -1,7 +1,14 @@
 "use client";
 
 import { ClerkLoaded, ClerkLoading, UserButton } from "@clerk/nextjs";
-import { Bot, ChevronsLeft, ChevronsRight, Plus, Search } from "lucide-react";
+import {
+  Bot,
+  ChevronsLeft,
+  ChevronsRight,
+  Plus,
+  Search,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -30,17 +37,30 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BotAvatar, CreateBotDialog } from "@/modules/bots";
-import type { DmChannelItem } from "@/modules/chat";
+import {
+  CreateGroupDialog,
+  type DmChannelItem,
+  GroupAvatar,
+  type GroupChannelItem,
+  type SelectableBot,
+} from "@/modules/chat";
 import { ChatSearchDialog } from "./chat-search-dialog";
 
 export interface WorkspaceSidebarProps {
   channels?: DmChannelItem[];
+  groups?: GroupChannelItem[];
+  availableBots?: SelectableBot[];
 }
 
-export function WorkspaceSidebar({ channels = [] }: WorkspaceSidebarProps) {
+export function WorkspaceSidebar({
+  channels = [],
+  groups = [],
+  availableBots = [],
+}: WorkspaceSidebarProps) {
   const { state, toggleSidebar, setOpenMobile } = useSidebar();
   const pathname = usePathname();
   const [createBotOpen, setCreateBotOpen] = useState(false);
+  const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const isCollapsed = state === "collapsed";
 
@@ -75,6 +95,10 @@ export function WorkspaceSidebar({ channels = [] }: WorkspaceSidebarProps) {
                   <DropdownMenuItem onClick={() => setCreateBotOpen(true)}>
                     <Bot className="size-4" />
                     <span>Create new bot</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setCreateGroupOpen(true)}>
+                    <Users className="size-4" />
+                    <span>Create new group</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -115,6 +139,38 @@ export function WorkspaceSidebar({ channels = [] }: WorkspaceSidebarProps) {
         </SidebarHeader>
 
         <SidebarContent>
+          {groups.length > 0 && (
+            <SidebarGroup>
+              <SidebarGroupLabel>Groups</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {groups.map((group) => {
+                    const href = `/dashboard/chat/${group.id}`;
+                    const isActive = pathname === href;
+
+                    return (
+                      <SidebarMenuItem key={group.id}>
+                        <SidebarMenuButton
+                          isActive={isActive}
+                          tooltip={group.name}
+                          onClick={() => setOpenMobile(false)}
+                          render={<Link href={href} />}
+                        >
+                          <GroupAvatar
+                            bots={group.bots}
+                            size={18}
+                            maxVisible={2}
+                          />
+                          <span className="truncate">{group.name}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
+
           <SidebarGroup>
             <SidebarGroupLabel>Chats</SidebarGroupLabel>
             <SidebarGroupContent>
@@ -188,8 +244,14 @@ export function WorkspaceSidebar({ channels = [] }: WorkspaceSidebarProps) {
       </Sidebar>
 
       <CreateBotDialog open={createBotOpen} onOpenChange={setCreateBotOpen} />
+      <CreateGroupDialog
+        open={createGroupOpen}
+        onOpenChange={setCreateGroupOpen}
+        availableBots={availableBots}
+      />
       <ChatSearchDialog
         channels={channels}
+        groups={groups}
         open={searchOpen}
         onOpenChange={setSearchOpen}
       />
