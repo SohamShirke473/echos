@@ -28,17 +28,21 @@ export interface CreateBotDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated?: (bot: Bot) => void;
+  initialValues?: Partial<CreateBotInput>;
 }
 
 const DEFAULT_AVATAR_SEED = "lunar-echo-404";
 
-function getInitialValues(seed = DEFAULT_AVATAR_SEED): CreateBotInput {
+function getInitialValues(
+  seed = DEFAULT_AVATAR_SEED,
+  overrides?: Partial<CreateBotInput>,
+): CreateBotInput {
   return {
-    name: "",
-    job: "",
-    description: "",
-    systemPrompt: "",
-    avatarSeed: seed,
+    name: overrides?.name ?? "",
+    job: overrides?.job ?? "",
+    description: overrides?.description ?? "",
+    systemPrompt: overrides?.systemPrompt ?? "",
+    avatarSeed: overrides?.avatarSeed ?? seed,
   };
 }
 
@@ -52,6 +56,7 @@ export function CreateBotDialog({
   open,
   onOpenChange,
   onCreated,
+  initialValues,
 }: CreateBotDialogProps) {
   const router = useRouter();
   const formId = useId();
@@ -81,9 +86,14 @@ export function CreateBotDialog({
 
   useEffect(() => {
     if (open) {
-      form.setFieldValue("avatarSeed", generateAvatarSeed());
+      form.reset(
+        getInitialValues(
+          initialValues?.avatarSeed ?? generateAvatarSeed(),
+          initialValues,
+        ),
+      );
     }
-  }, [open, form]);
+  }, [open, form, initialValues]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
