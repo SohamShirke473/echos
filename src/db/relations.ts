@@ -23,6 +23,14 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.bots.id,
       to: r.memories.botId,
     }),
+    botConnections: r.many.botConnections({
+      from: r.bots.id,
+      to: r.botConnections.botId,
+    }),
+    connections: r.many.connections({
+      from: r.bots.id.through(r.botConnections.botId),
+      to: r.connections.id.through(r.botConnections.connectionId),
+    }),
   },
   channels: {
     defaultBot: r.one.bots({
@@ -82,6 +90,26 @@ export const relations = defineRelations(schema, (r) => ({
     sourceMessage: r.one.messages({
       from: r.memories.sourceMessageId,
       to: r.messages.id,
+    }),
+  },
+  connections: {
+    botConnections: r.many.botConnections({
+      from: r.connections.id,
+      to: r.botConnections.connectionId,
+    }),
+    bots: r.many.bots({
+      from: r.connections.id.through(r.botConnections.connectionId),
+      to: r.bots.id.through(r.botConnections.botId),
+    }),
+  },
+  botConnections: {
+    bot: r.one.bots({
+      from: r.botConnections.botId,
+      to: r.bots.id,
+    }),
+    connection: r.one.connections({
+      from: r.botConnections.connectionId,
+      to: r.connections.id,
     }),
   },
 }));

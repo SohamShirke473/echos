@@ -25,10 +25,10 @@ export default function DashboardLayout({
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <Suspense fallback={<Sidebar collapsible="icon" />}>
+        <Suspense fallback={<Sidebar variant="inset" collapsible="icon" />}>
           <DashboardSidebar />
         </Suspense>
-        <SidebarInset className="h-svh overflow-hidden">
+        <SidebarInset className="h-svh overflow-hidden md:h-[calc(100svh-1rem)] md:border md:border-border/60">
           <WorkspaceHeader />
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {children}

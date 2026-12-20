@@ -11,7 +11,7 @@ import {
   Square,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { Streamdown } from "streamdown";
+import { type LinkSafetyConfig, Streamdown } from "streamdown";
 import { Badge } from "@/components/ui/badge";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/message-scroller";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { BotAvatar } from "@/modules/bots";
+import { BotAvatar, UpdateBotDialog } from "@/modules/bots";
 import { BotMemoriesDialog } from "@/modules/memories/components/bot-memories-dialog";
 import {
   type ActiveMentionQuery,
@@ -43,11 +43,17 @@ import type {
   ChatChannelData,
   ChatUIMessage,
 } from "../queries";
+import { ExternalLinkModal } from "./external-link-modal";
 import { GroupAvatar } from "./group-avatar";
 import { ManageGroupDialog } from "./manage-group-dialog";
 import { MentionMenu } from "./mention-menu";
 
 const MAX_BOT_CHAIN_DEPTH = 3;
+
+const STREAMDOWN_LINK_SAFETY: LinkSafetyConfig = {
+  enabled: true,
+  renderModal: (props) => <ExternalLinkModal {...props} />,
+};
 
 interface QueuedBotTurn {
   botId: string;
@@ -105,6 +111,7 @@ export function ChatView({ channel }: ChatViewProps) {
   const [input, setInput] = useState("");
   const [manageOpen, setManageOpen] = useState(false);
   const [memoriesOpen, setMemoriesOpen] = useState(false);
+  const [botSettingsOpen, setBotSettingsOpen] = useState(false);
   const [activeMention, setActiveMention] = useState<ActiveMentionQuery | null>(
     null,
   );
@@ -483,16 +490,28 @@ export function ChatView({ channel }: ChatViewProps) {
               <Settings2 className="size-4" />
             </Button>
           ) : channel.bot ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setMemoriesOpen(true)}
-              aria-label="Bot memories"
-              title="Bot memories"
-            >
-              <Brain className="size-4" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setMemoriesOpen(true)}
+                aria-label="Bot memories"
+                title="Bot memories"
+              >
+                <Brain className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setBotSettingsOpen(true)}
+                aria-label="Bot settings"
+                title="Bot settings"
+              >
+                <Settings2 className="size-4" />
+              </Button>
+            </div>
           ) : null}
         </header>
 
@@ -630,6 +649,7 @@ export function ChatView({ channel }: ChatViewProps) {
                                         isAnimating={
                                           isStreaming && isLastMessage
                                         }
+                                        linkSafety={STREAMDOWN_LINK_SAFETY}
                                       >
                                         {text}
                                       </Streamdown>
@@ -766,11 +786,18 @@ export function ChatView({ channel }: ChatViewProps) {
       )}
 
       {!isGroup && channel.bot && (
-        <BotMemoriesDialog
-          bot={channel.bot}
-          open={memoriesOpen}
-          onOpenChange={setMemoriesOpen}
-        />
+        <>
+          <BotMemoriesDialog
+            bot={channel.bot}
+            open={memoriesOpen}
+            onOpenChange={setMemoriesOpen}
+          />
+          <UpdateBotDialog
+            bot={channel.bot}
+            open={botSettingsOpen}
+            onOpenChange={setBotSettingsOpen}
+          />
+        </>
       )}
     </>
   );

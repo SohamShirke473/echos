@@ -1,4 +1,5 @@
 import { google } from "@ai-sdk/google";
+import { createMCPClient, type MCPClient } from "@ai-sdk/mcp";
 import { auth } from "@clerk/nextjs/server";
 import {
   convertToModelMessages,
@@ -8,13 +9,14 @@ import {
   streamText,
   toUIMessageStream,
 } from "ai";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import { db } from "@/db";
-import { channels, messages } from "@/db/schema";
+import { botConnections, channels, connections, messages } from "@/db/schema";
 import "@/env";
 import { extractMentionedBotIds } from "@/modules/chat/mentions";
 import type { ChatUIMessage } from "@/modules/chat/queries";
+import { createBotMcpSession } from "@/modules/connections/composio";
 import { createMemoryTools, searchMemoriesForBot } from "@/modules/memories";
 
 export const maxDuration = 60;
@@ -272,19 +274,95 @@ export async function POST(req: Request) {
 
   instructions = `${instructions}\n\n${memoryInstruction}`;
 
+  const assignedConnections = await db
+    .select({
+      id: connections.id,
+      toolkitSlug: connections.toolkitSlug,
+      displayName: connections.displayName,
+      composioConnectedAccountId: connections.composioConnectedAccountId,
+    })
+    .from(botConnections)
+    .innerJoin(connections, eq(botConnections.connectionId, connections.id))
+    .where(
+      and(
+        eq(botConnections.botId, respondingBot.id),
+        eq(connections.ownerId, userId),
+        eq(connections.status, "active"),
+      ),
+    );
+
+  const memoryTools = createMemoryTools({
+    ownerId: userId,
+    botId: respondingBot.id,
+    channelId: channel.id,
+    sourceMessageId: latestUserMessage?.id ?? null,
+  });
+
+  let mcpClient: MCPClient | null = null;
+  let mcpTools: Awaited<ReturnType<MCPClient["tools"]>> = {};
+
+  if (assignedConnections.length > 0) {
+    try {
+      const mcpSession = await createBotMcpSession({
+        ownerId: userId,
+        activeConnections: assignedConnections,
+      });
+
+      mcpClient = await createMCPClient({
+        transport: {
+          type: "http",
+          url: mcpSession.mcpUrl,
+          headers: mcpSession.mcpHeaders,
+          redirect: "error",
+        },
+      });
+
+      mcpTools = await mcpClient.tools();
+
+      const appList = assignedConnections
+        .map((conn) => `- ${conn.displayName} (${conn.toolkitSlug})`)
+        .join("\n");
+
+      instructions = [
+        instructions,
+        "",
+        "## Connected Apps (MCP Tools)",
+        "You have live tool access to the following workspace connections:",
+        appList,
+        "Use the available MCP tools when the user asks to read, search, or act on these apps.",
+      ].join("\n");
+    } catch (error) {
+      console.error("Failed to initialize Composio MCP client for bot:", error);
+      if (mcpClient) {
+        await mcpClient.close().catch(() => {});
+        mcpClient = null;
+      }
+    }
+  }
+
+  let mcpClosed = false;
+  const closeMcpClient = async () => {
+    if (mcpClosed || !mcpClient) return;
+    mcpClosed = true;
+    await mcpClient.close().catch((error) => {
+      console.error("Failed to close MCP client:", error);
+    });
+  };
+
   const modelMessages = await convertToModelMessages(messagesForModel);
 
   const result = streamText({
     model: google(DEFAULT_MODEL),
     instructions,
     messages: modelMessages,
-    tools: createMemoryTools({
-      ownerId: userId,
-      botId: respondingBot.id,
-      channelId: channel.id,
-      sourceMessageId: latestUserMessage?.id ?? null,
-    }),
-    stopWhen: isStepCount(5),
+    tools: {
+      ...memoryTools,
+      ...mcpTools,
+    },
+    stopWhen: isStepCount(assignedConnections.length > 0 ? 10 : 5),
+    onFinish: closeMcpClient,
+    onAbort: closeMcpClient,
+    onError: closeMcpClient,
   });
 
   const targetBot = respondingBot;

@@ -8,6 +8,17 @@ export {
   type NewChannelBot,
 } from "./channels";
 export {
+  type BotConnection,
+  botConnections,
+  type Connection,
+  type ConnectionStatus,
+  connectionStatusEnum,
+  connectionStatusValues,
+  connections,
+  type NewBotConnection,
+  type NewConnection,
+} from "./connections";
+export {
   type Memory,
   type MemoryCategory,
   memories,

@@ -6,6 +6,7 @@ export const env = createEnv({
     DATABASE_URL: z.url(),
     CLERK_SECRET_KEY: z.string().min(1),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
+    COMPOSIO_API_KEY: z.string().min(1),
     WORKFLOW_TARGET_WORLD: z
       .string()
       .min(1)

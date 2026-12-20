@@ -5,6 +5,7 @@ import {
   Bot,
   ChevronsLeft,
   ChevronsRight,
+  Plug,
   Plus,
   Search,
   Users,
@@ -44,6 +45,7 @@ import {
   type GroupChannelItem,
   type SelectableBot,
 } from "@/modules/chat";
+import { ConnectionsDialog } from "@/modules/connections";
 import { ChatSearchDialog } from "./chat-search-dialog";
 
 export interface WorkspaceSidebarProps {
@@ -62,21 +64,22 @@ export function WorkspaceSidebar({
   const [createBotOpen, setCreateBotOpen] = useState(false);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
   const isCollapsed = state === "collapsed";
 
   return (
     <>
-      <Sidebar collapsible="icon">
-        <SidebarHeader className="p-2">
-          <div className="flex items-center justify-between gap-1 group-data-[collapsible=icon]:flex-col">
+      <Sidebar variant="inset" collapsible="icon">
+        <SidebarHeader className="gap-3 px-2.5 pt-2.5 pb-1 group-data-[collapsible=icon]:px-2">
+          <div className="flex items-center justify-between gap-1 px-1 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:px-0">
             <Link
               href="/dashboard"
-              className="truncate px-2 py-1 text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden"
+              className="truncate py-1 text-[15px] font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:hidden"
             >
               Echos
             </Link>
 
-            <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col">
+            <div className="flex items-center gap-0.5 group-data-[collapsible=icon]:flex-col">
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -86,6 +89,7 @@ export function WorkspaceSidebar({
                       size="icon-sm"
                       aria-label="Create new"
                       title="Create new"
+                      className="size-7 rounded-lg text-muted-foreground hover:text-sidebar-foreground"
                     />
                   }
                 >
@@ -110,6 +114,7 @@ export function WorkspaceSidebar({
                 onClick={toggleSidebar}
                 aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                className="size-7 rounded-lg text-muted-foreground hover:text-sidebar-foreground"
               >
                 {isCollapsed ? (
                   <ChevronsRight className="size-4" />
@@ -120,30 +125,46 @@ export function WorkspaceSidebar({
             </div>
           </div>
 
-          <SidebarMenu>
+          <SidebarMenu className="gap-1">
             <SidebarMenuItem>
               <SidebarMenuButton
                 type="button"
                 tooltip="Search chats (⌘K)"
                 onClick={() => setSearchOpen(true)}
-                className="border border-sidebar-border/70 bg-sidebar-accent/40 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                className="h-8 gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/80 hover:text-sidebar-foreground"
               >
-                <Search className="size-4 shrink-0" />
+                <Search className="size-4 shrink-0 text-muted-foreground" />
                 <span className="flex-1 text-left">Search</span>
-                <Kbd className="ml-auto text-[10px] group-data-[collapsible=icon]:hidden">
+                <Kbd className="ml-auto bg-transparent px-1 text-[11px] font-normal text-muted-foreground/60 shadow-none group-data-[collapsible=icon]:hidden">
                   ⌘K
+                </Kbd>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                type="button"
+                tooltip="Connections (⌘J)"
+                onClick={() => setConnectionsOpen(true)}
+                className="h-8 gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent/80 hover:text-sidebar-foreground"
+              >
+                <Plug className="size-4 shrink-0 text-muted-foreground" />
+                <span className="flex-1 text-left">Connections</span>
+                <Kbd className="ml-auto bg-transparent px-1 text-[11px] font-normal text-muted-foreground/60 shadow-none group-data-[collapsible=icon]:hidden">
+                  ⌘J
                 </Kbd>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarHeader>
 
-        <SidebarContent>
+        <SidebarContent className="gap-1 px-0.5 pt-2">
           {groups.length > 0 && (
-            <SidebarGroup>
-              <SidebarGroupLabel>Groups</SidebarGroupLabel>
+            <SidebarGroup className="px-2.5 py-1.5 group-data-[collapsible=icon]:px-2">
+              <SidebarGroupLabel className="h-7 px-2 text-[11px] font-medium tracking-wide text-muted-foreground/75">
+                Groups
+              </SidebarGroupLabel>
               <SidebarGroupContent>
-                <SidebarMenu>
+                <SidebarMenu className="gap-0.5">
                   {groups.map((group) => {
                     const href = `/dashboard/chat/${group.id}`;
                     const isActive = pathname === href;
@@ -155,6 +176,7 @@ export function WorkspaceSidebar({
                           tooltip={group.name}
                           onClick={() => setOpenMobile(false)}
                           render={<Link href={href} />}
+                          className="h-8 gap-2.5 rounded-lg px-2.5 text-[13px]"
                         >
                           <GroupAvatar
                             bots={group.bots}
@@ -171,15 +193,17 @@ export function WorkspaceSidebar({
             </SidebarGroup>
           )}
 
-          <SidebarGroup>
-            <SidebarGroupLabel>Chats</SidebarGroupLabel>
+          <SidebarGroup className="px-2.5 py-1.5 group-data-[collapsible=icon]:px-2">
+            <SidebarGroupLabel className="h-7 px-2 text-[11px] font-medium tracking-wide text-muted-foreground/75">
+              Chats
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               {channels.length === 0 ? (
-                <p className="px-2 py-1.5 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+                <p className="px-2.5 py-1.5 text-xs text-muted-foreground/70 group-data-[collapsible=icon]:hidden">
                   No chats yet
                 </p>
               ) : (
-                <SidebarMenu>
+                <SidebarMenu className="gap-0.5">
                   {channels.map((channel) => {
                     const href = `/dashboard/chat/${channel.id}`;
                     const isActive = pathname === href;
@@ -191,10 +215,11 @@ export function WorkspaceSidebar({
                           tooltip={channel.bot.name}
                           onClick={() => setOpenMobile(false)}
                           render={<Link href={href} />}
+                          className="h-8 gap-2.5 rounded-lg px-2.5 text-[13px]"
                         >
                           <BotAvatar
                             seed={channel.bot.avatarSeed}
-                            size={20}
+                            size={18}
                             alt={`${channel.bot.name} avatar`}
                             className="rounded-md"
                           />
@@ -254,6 +279,10 @@ export function WorkspaceSidebar({
         groups={groups}
         open={searchOpen}
         onOpenChange={setSearchOpen}
+      />
+      <ConnectionsDialog
+        open={connectionsOpen}
+        onOpenChange={setConnectionsOpen}
       />
     </>
   );
