@@ -1,11 +1,11 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import { and, desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db";
 import { type Bot, bots, channelBots, channels } from "@/db/schema";
+import { requireUserId } from "@/lib/auth";
 import {
   type CreateBotInput,
   createBotSchema,
@@ -22,14 +22,6 @@ export type BotWithDmChannel = Bot & {
 };
 
 const botIdSchema = z.uuid("Invalid bot ID");
-
-async function requireUserId(): Promise<string> {
-  const { userId } = await auth();
-  if (!userId) {
-    throw new Error("Unauthorized");
-  }
-  return userId;
-}
 
 export async function getBots(options?: {
   includeArchived?: boolean;

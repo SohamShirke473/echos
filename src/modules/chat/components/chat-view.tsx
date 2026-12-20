@@ -1,11 +1,12 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, getToolName, isToolUIPart } from "ai";
 import {
   AlertCircle,
   ArrowUp,
   Bot as BotIcon,
+  Brain,
   Settings2,
   Square,
 } from "lucide-react";
@@ -31,6 +32,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { BotAvatar } from "@/modules/bots";
+import { BotMemoriesDialog } from "@/modules/memories/components/bot-memories-dialog";
 import {
   type ActiveMentionQuery,
   extractMentionedBotIds,
@@ -63,6 +65,20 @@ function getMessageText(message: ChatUIMessage): string {
     .join("");
 }
 
+function getMemoryActivityLabels(message: ChatUIMessage): string[] {
+  const labels = new Set<string>();
+  for (const part of message.parts) {
+    if (!isToolUIPart(part) || part.state !== "output-available") {
+      continue;
+    }
+    const name = getToolName(part);
+    if (name === "saveMemory") labels.add("Saved to memory");
+    else if (name === "updateMemory") labels.add("Updated memory");
+    else if (name === "deleteMemory") labels.add("Removed from memory");
+  }
+  return Array.from(labels);
+}
+
 function AssistantAvatar({ bot }: { bot: ChatBotSummary | null }) {
   if (!bot) {
     return (
@@ -88,6 +104,7 @@ export function ChatView({ channel }: ChatViewProps) {
 
   const [input, setInput] = useState("");
   const [manageOpen, setManageOpen] = useState(false);
+  const [memoriesOpen, setMemoriesOpen] = useState(false);
   const [activeMention, setActiveMention] = useState<ActiveMentionQuery | null>(
     null,
   );
@@ -454,7 +471,7 @@ export function ChatView({ channel }: ChatViewProps) {
             </p>
           </div>
 
-          {isGroup && (
+          {isGroup ? (
             <Button
               type="button"
               variant="ghost"
@@ -465,7 +482,18 @@ export function ChatView({ channel }: ChatViewProps) {
             >
               <Settings2 className="size-4" />
             </Button>
-          )}
+          ) : channel.bot ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setMemoriesOpen(true)}
+              aria-label="Bot memories"
+              title="Bot memories"
+            >
+              <Brain className="size-4" />
+            </Button>
+          ) : null}
         </header>
 
         <MessageScrollerProvider autoScroll>
@@ -526,13 +554,20 @@ export function ChatView({ channel }: ChatViewProps) {
                     const isUser = message.role === "user";
                     const isLastMessage = index === messages.length - 1;
                     const text = getMessageText(message);
+                    const memoryLabels = isUser
+                      ? []
+                      : getMemoryActivityLabels(message);
                     const isAssistantWaiting =
                       !isUser &&
                       isLastMessage &&
                       (status === "submitted" || status === "streaming") &&
                       text.length === 0;
 
-                    if (!text && !isAssistantWaiting) {
+                    if (
+                      !text &&
+                      memoryLabels.length === 0 &&
+                      !isAssistantWaiting
+                    ) {
                       return null;
                     }
 
@@ -573,16 +608,35 @@ export function ChatView({ channel }: ChatViewProps) {
                                 <span>Thinking...</span>
                               </div>
                             ) : (
-                              <Bubble variant="ghost" align="start">
-                                <BubbleContent className="w-full">
-                                  <Streamdown
-                                    animated
-                                    isAnimating={isStreaming && isLastMessage}
-                                  >
-                                    {text}
-                                  </Streamdown>
-                                </BubbleContent>
-                              </Bubble>
+                              <>
+                                {memoryLabels.length > 0 && (
+                                  <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                                    {memoryLabels.map((label) => (
+                                      <span
+                                        key={label}
+                                        className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground"
+                                      >
+                                        <Brain className="size-3" />
+                                        {label}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                                {text && (
+                                  <Bubble variant="ghost" align="start">
+                                    <BubbleContent className="w-full">
+                                      <Streamdown
+                                        animated
+                                        isAnimating={
+                                          isStreaming && isLastMessage
+                                        }
+                                      >
+                                        {text}
+                                      </Streamdown>
+                                    </BubbleContent>
+                                  </Bubble>
+                                )}
+                              </>
                             )}
                           </MessageContent>
                         </Message>
@@ -708,6 +762,14 @@ export function ChatView({ channel }: ChatViewProps) {
           initialBotIds={channel.bots.map((bot) => bot.id)}
           initialDefaultBotId={channel.defaultBotId}
           availableBots={channel.availableBots}
+        />
+      )}
+
+      {!isGroup && channel.bot && (
+        <BotMemoriesDialog
+          bot={channel.bot}
+          open={memoriesOpen}
+          onOpenChange={setMemoriesOpen}
         />
       )}
     </>

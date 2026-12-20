@@ -7,4 +7,12 @@ export {
   type NewChannel,
   type NewChannelBot,
 } from "./channels";
+export {
+  type Memory,
+  type MemoryCategory,
+  memories,
+  memoryCategoryEnum,
+  memoryCategoryValues,
+  type NewMemory,
+} from "./memories";
 export { type MessageRow, messages, type NewMessageRow } from "./messages";
