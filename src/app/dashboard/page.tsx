@@ -1,8 +1,10 @@
 import { auth } from "@clerk/nextjs/server";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { generateAvatarSeed, getBots } from "@/modules/bots";
-import { getDashboardOverview, WorkspaceOverview } from "@/modules/dashboard";
+import { generateAvatarSeed } from "@/modules/bots";
+import { getBots } from "@/modules/bots/server";
+import { WorkspaceOverview } from "@/modules/dashboard";
+import { getDashboardOverview } from "@/modules/dashboard/server";
 
 async function DashboardWorkspace() {
   await auth.protect();

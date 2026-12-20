@@ -1,3 +1,5 @@
+import "server-only";
+
 import { google } from "@ai-sdk/google";
 import { embed } from "ai";
 import {
@@ -12,32 +14,16 @@ import {
 } from "drizzle-orm";
 import { start } from "workflow/api";
 import { db } from "@/db";
-import { bots, type MemoryCategory, memories } from "@/db/schema";
+import { bots, memories } from "@/db/schema";
 import {
   embedMemoryWorkflow,
   MEMORY_EMBEDDING_DIMENSIONS,
   MEMORY_EMBEDDING_MODEL,
 } from "@/workflows/embed-memory";
+import type { MemoryCategory } from "./constants";
+import type { MemoryItem, SearchedMemoryItem } from "./types";
 
-export interface MemoryItem {
-  id: string;
-  botId: string;
-  sourceChannelId: string | null;
-  sourceMessageId: string | null;
-  content: string;
-  category: MemoryCategory;
-  isEmbedded: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface SearchedMemoryItem {
-  id: string;
-  content: string;
-  category: MemoryCategory;
-  distance: number;
-  updatedAt: Date;
-}
+export type { MemoryItem, SearchedMemoryItem };
 
 const memoryItemSelect = {
   id: memories.id,

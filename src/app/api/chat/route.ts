@@ -15,10 +15,12 @@ import { db } from "@/db";
 import { botConnections, channels, connections, messages } from "@/db/schema";
 import "@/env";
 import { createBrowserTools, isBrowserEnabled } from "@/modules/browser";
-import { extractMentionedBotIds } from "@/modules/chat/mentions";
-import type { ChatUIMessage } from "@/modules/chat/queries";
-import { createBotMcpSession } from "@/modules/connections/composio";
-import { createMemoryTools, searchMemoriesForBot } from "@/modules/memories";
+import { type ChatUIMessage, extractMentionedBotIds } from "@/modules/chat";
+import { createBotMcpSession } from "@/modules/connections/server";
+import {
+  createMemoryTools,
+  searchMemoriesForBot,
+} from "@/modules/memories/server";
 import { createWebSearchTools, isWebSearchEnabled } from "@/modules/search";
 
 export const maxDuration = 120;

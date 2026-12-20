@@ -5,8 +5,8 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db";
 import { bots, channelBots, channels } from "@/db/schema";
+import type { ActionResult } from "@/lib/action-result";
 import { requireUserId } from "@/lib/auth";
-import type { ActionResult } from "@/modules/bots";
 import {
   type CreateGroupInput,
   createGroupSchema,

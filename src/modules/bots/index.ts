@@ -1,16 +1,11 @@
 export {
-  type ActionResult,
-  type BotWithDmChannel,
   createBot,
   deleteBot,
-  getBotById,
-  getBots,
   setBotArchived,
   updateBot,
 } from "./actions";
 export { generateAvatarSeed, getBotAvatarDataUri } from "./avatar";
 export { BotAvatar, type BotAvatarProps } from "./components/bot-avatar";
-export { BotList, type BotListProps } from "./components/bot-list";
 export {
   CreateBotDialog,
   type CreateBotDialogProps,
@@ -25,3 +20,4 @@ export {
   type UpdateBotInput,
   updateBotSchema,
 } from "./schema";
+export type { BotWithDmChannel } from "./types";

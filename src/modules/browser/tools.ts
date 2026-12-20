@@ -1,3 +1,5 @@
+import "server-only";
+
 import { type ToolSet, tool } from "ai";
 import { start } from "workflow/api";
 import * as z from "zod";

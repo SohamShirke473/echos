@@ -11,8 +11,4 @@ export {
   WorkspaceSidebar,
   type WorkspaceSidebarProps,
 } from "./components/workspace-sidebar";
-export {
-  type DashboardOverviewData,
-  getDashboardOverview,
-  type RecentChannelItem,
-} from "./queries";
+export type { DashboardOverviewData, RecentChannelItem } from "./queries";

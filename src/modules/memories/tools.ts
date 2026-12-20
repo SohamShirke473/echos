@@ -1,3 +1,5 @@
+import "server-only";
+
 import { tool } from "ai";
 import * as z from "zod";
 import { memoryCategorySchema } from "./schema";

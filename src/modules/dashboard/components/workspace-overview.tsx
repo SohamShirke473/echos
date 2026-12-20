@@ -45,18 +45,17 @@ import { Spinner } from "@/components/ui/spinner";
 import type { Bot } from "@/db/schema";
 import { cn } from "@/lib/utils";
 import {
+  BotAvatar,
   type BotWithDmChannel,
+  CreateBotDialog,
+  type CreateBotInput,
   deleteBot,
   setBotArchived,
-} from "@/modules/bots/actions";
-import { BotAvatar } from "@/modules/bots/components/bot-avatar";
-import { CreateBotDialog } from "@/modules/bots/components/create-bot-dialog";
-import { UpdateBotDialog } from "@/modules/bots/components/update-bot-dialog";
-import type { CreateBotInput } from "@/modules/bots/schema";
-import { CreateGroupDialog } from "@/modules/chat/components/create-group-dialog";
-import { GroupAvatar } from "@/modules/chat/components/group-avatar";
+  UpdateBotDialog,
+} from "@/modules/bots";
+import { CreateGroupDialog, GroupAvatar } from "@/modules/chat";
 import { ConnectionsDialog } from "@/modules/connections";
-import { BotMemoriesDialog } from "@/modules/memories/components/bot-memories-dialog";
+import { BotMemoriesDialog } from "@/modules/memories";
 import type { DashboardOverviewData } from "../queries";
 
 export interface WorkspaceOverviewProps {

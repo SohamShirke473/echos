@@ -5,7 +5,7 @@ import {
   SidebarProvider,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { getSidebarData } from "@/modules/chat/queries";
+import { getSidebarData } from "@/modules/chat/server";
 import { WorkspaceHeader, WorkspaceSidebar } from "@/modules/dashboard";
 
 async function DashboardSidebar() {

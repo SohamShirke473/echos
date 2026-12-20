@@ -1,7 +1,7 @@
 "use client";
 
 import { Brain, Globe, MousePointer2, Plug } from "lucide-react";
-import { BotAvatar } from "@/modules/bots/components/bot-avatar";
+import { BotAvatar } from "@/modules/bots";
 
 export function CapabilitiesBentoSection() {
   return (

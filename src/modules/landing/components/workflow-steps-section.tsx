@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BotAvatar } from "@/modules/bots/components/bot-avatar";
+import { BotAvatar } from "@/modules/bots";
 
 function LearnMoreChevron() {
   return (

@@ -1,3 +1,5 @@
+import "server-only";
+
 import { Composio } from "@composio/core";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";

@@ -1,7 +1,14 @@
 export {
+  createMemory,
+  deleteMemory,
+  getBotMemories,
+  updateMemory,
+} from "./actions";
+export {
   BotMemoriesDialog,
   type BotMemoriesDialogProps,
 } from "./components/bot-memories-dialog";
+export { type MemoryCategory, memoryCategoryValues } from "./constants";
 export {
   type CreateMemoryInput,
   createMemorySchema,
@@ -10,13 +17,4 @@ export {
   type UpdateMemoryInput,
   updateMemorySchema,
 } from "./schema";
-export {
-  createMemoryForBot,
-  deleteMemoryForBot,
-  listMemoriesForBot,
-  type MemoryItem,
-  type SearchedMemoryItem,
-  searchMemoriesForBot,
-  updateMemoryForBot,
-} from "./service";
-export { createMemoryTools } from "./tools";
+export type { MemoryItem, SearchedMemoryItem } from "./types";

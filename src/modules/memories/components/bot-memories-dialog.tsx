@@ -2,12 +2,6 @@
 
 import { Brain, Check, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState, useTransition } from "react";
-import {
-  createMemoryAction,
-  deleteMemoryAction,
-  getBotMemoriesAction,
-  updateMemoryAction,
-} from "@/actions/memories";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,9 +17,18 @@ import {
 } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { type MemoryCategory, memoryCategoryValues } from "@/db/schema";
-import { MEMORY_CATEGORY_LABELS } from "../schema";
-import type { MemoryItem } from "../service";
+import {
+  createMemory,
+  deleteMemory,
+  getBotMemories,
+  updateMemory,
+} from "../actions";
+import {
+  MEMORY_CATEGORY_LABELS,
+  type MemoryCategory,
+  memoryCategoryValues,
+} from "../schema";
+import type { MemoryItem } from "../types";
 
 export interface BotMemoriesDialogProps {
   bot: { id: string; name: string } | null;
@@ -54,7 +57,7 @@ export function BotMemoriesDialog({
   const loadMemories = useCallback(async (botId: string) => {
     setLoading(true);
     setError(null);
-    const result = await getBotMemoriesAction(botId);
+    const result = await getBotMemories(botId);
     setLoading(false);
 
     if (!result.success) {
@@ -80,7 +83,7 @@ export function BotMemoriesDialog({
 
     setError(null);
     startTransition(async () => {
-      const result = await createMemoryAction({
+      const result = await createMemory({
         botId: bot.id,
         content: newContent.trim(),
         category: newCategory,
@@ -109,7 +112,7 @@ export function BotMemoriesDialog({
 
     setError(null);
     startTransition(async () => {
-      const result = await updateMemoryAction(memoryId, {
+      const result = await updateMemory(memoryId, {
         content: editContent.trim(),
         category: editCategory,
       });
@@ -131,7 +134,7 @@ export function BotMemoriesDialog({
 
     setError(null);
     startTransition(async () => {
-      const result = await deleteMemoryAction(memoryId);
+      const result = await deleteMemory(memoryId);
       if (!result.success) {
         setError(result.error);
         return;

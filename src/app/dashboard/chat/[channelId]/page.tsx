@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChatView } from "@/modules/chat";
-import { getChatByChannelId } from "@/modules/chat/queries";
+import { getChatByChannelId } from "@/modules/chat/server";
 
 async function ChatPageContent({
   params,

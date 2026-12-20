@@ -14,8 +14,8 @@ import {
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useUiGeneration } from "@/hooks/use-ui-generation";
-import { BotAvatar } from "@/modules/bots/components/bot-avatar";
-import { GroupAvatar } from "@/modules/chat/components/group-avatar";
+import { BotAvatar } from "@/modules/bots";
+import { GroupAvatar } from "@/modules/chat";
 
 const SHOWCASE_BOTS = [
   {

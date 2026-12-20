@@ -2,7 +2,7 @@
 
 import { AtSign, Brain, Globe, Plug, Sparkles, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
-import { BotAvatar } from "@/modules/bots/components/bot-avatar";
+import { BotAvatar } from "@/modules/bots";
 
 interface DemoPersona {
   id: string;

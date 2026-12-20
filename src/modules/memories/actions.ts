@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { ActionResult } from "@/lib/action-result";
 import { requireUserId } from "@/lib/auth";
-import type { ActionResult } from "@/modules/bots";
 import {
   botIdSchema,
   type CreateMemoryInput,
@@ -10,16 +10,16 @@ import {
   memoryIdSchema,
   type UpdateMemoryInput,
   updateMemorySchema,
-} from "@/modules/memories/schema";
+} from "./schema";
 import {
   createMemoryForBot,
   deleteMemoryForBot,
   listMemoriesForBot,
-  type MemoryItem,
   updateMemoryForBot,
-} from "@/modules/memories/service";
+} from "./service";
+import type { MemoryItem } from "./types";
 
-export async function getBotMemoriesAction(
+export async function getBotMemories(
   botId: string,
 ): Promise<ActionResult<MemoryItem[]>> {
   try {
@@ -43,7 +43,7 @@ export async function getBotMemoriesAction(
   }
 }
 
-export async function createMemoryAction(
+export async function createMemory(
   input: CreateMemoryInput,
 ): Promise<ActionResult<MemoryItem>> {
   try {
@@ -79,7 +79,7 @@ export async function createMemoryAction(
   }
 }
 
-export async function updateMemoryAction(
+export async function updateMemory(
   memoryId: string,
   input: UpdateMemoryInput,
 ): Promise<ActionResult<MemoryItem>> {
@@ -119,7 +119,7 @@ export async function updateMemoryAction(
   }
 }
 
-export async function deleteMemoryAction(
+export async function deleteMemory(
   memoryId: string,
 ): Promise<ActionResult<{ id: string }>> {
   try {

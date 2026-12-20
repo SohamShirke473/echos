@@ -7,20 +7,15 @@ import {
   uuid,
   vector,
 } from "drizzle-orm/pg-core";
+import {
+  type MemoryCategory,
+  memoryCategoryValues,
+} from "../../modules/memories/constants";
 import { bots } from "./bots";
 import { channels } from "./channels";
 import { messages } from "./messages";
 
-export const memoryCategoryValues = [
-  "fact",
-  "preference",
-  "goal",
-  "instruction",
-  "context",
-  "decision",
-] as const;
-
-export type MemoryCategory = (typeof memoryCategoryValues)[number];
+export { type MemoryCategory, memoryCategoryValues };
 
 export const memoryCategoryEnum = pgEnum(
   "memory_category",

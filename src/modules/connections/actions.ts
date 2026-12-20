@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import * as z from "zod";
 import { db } from "@/db";
 import { botConnections, type Connection, connections } from "@/db/schema";
+import type { ActionResult } from "@/lib/action-result";
 import { requireUserId } from "@/lib/auth";
 import {
   type CatalogToolkit,
@@ -19,10 +20,6 @@ import {
   setBotConnectionsSchema,
   startConnectionSchema,
 } from "./schema";
-
-export type ActionResult<T> =
-  | { success: true; data: T }
-  | { success: false; error: string };
 
 const uuidSchema = z.uuid("Invalid ID");
 

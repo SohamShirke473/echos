@@ -33,7 +33,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { BotAvatar, UpdateBotDialog } from "@/modules/bots";
-import { BotMemoriesDialog } from "@/modules/memories/components/bot-memories-dialog";
+import { BotMemoriesDialog } from "@/modules/memories";
 import {
   type ActiveMentionQuery,
   extractMentionedBotIds,

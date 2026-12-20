@@ -1,3 +1,5 @@
+import "server-only";
+
 import { type ToolSet, tool } from "ai";
 import Exa from "exa-js";
 import * as z from "zod";

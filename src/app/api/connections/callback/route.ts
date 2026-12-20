@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { syncWorkspaceConnections } from "@/modules/connections/composio";
+import { syncWorkspaceConnections } from "@/modules/connections/server";
 
 export async function GET(request: Request) {
   const { userId } = await auth();

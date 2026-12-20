@@ -1,5 +1,7 @@
 import * as z from "zod";
-import { type MemoryCategory, memoryCategoryValues } from "@/db/schema";
+import { type MemoryCategory, memoryCategoryValues } from "./constants";
+
+export { type MemoryCategory, memoryCategoryValues };
 
 export const memoryCategorySchema = z.enum(memoryCategoryValues);
 

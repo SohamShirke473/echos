@@ -293,6 +293,9 @@ importers:
       rrweb-player:
         specifier: ^2.4.1
         version: 2.4.1
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
       shadcn:
         specifier: ^4.24.1
         version: 4.24.1(babel-plugin-macros@3.1.0)(supports-color@8.1.1)
