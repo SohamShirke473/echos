@@ -175,12 +175,14 @@ export async function getChatByChannelId(
     name: string;
     job: string;
     description: string | null;
+    systemPrompt: string;
     avatarSeed: string;
   }): ChatBotSummary => ({
     id: b.id,
     name: b.name,
     job: b.job,
     description: b.description,
+    systemPrompt: b.systemPrompt,
     avatarSeed: b.avatarSeed,
   });
 

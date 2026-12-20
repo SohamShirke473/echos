@@ -11,6 +11,7 @@ export interface ChatBotSummary {
   name: string;
   job: string;
   description: string | null;
+  systemPrompt: string;
   avatarSeed: string;
 }
 
