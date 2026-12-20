@@ -6,6 +6,13 @@
       "skillPath": "skills/ai-sdk/SKILL.md",
       "source": "vercel/ai",
       "sourceType": "github"
+    },
+    "workflow": {
+      "commit": "d48c135d2cfd1d2f7e5adb34f72994f145d34708",
+      "computedHash": "75442180cb4c832b28be926466f8c78d73a2d78fd66ef1f3ec2dea633fbe4058",
+      "skillPath": "skills/workflow/SKILL.md",
+      "source": "vercel/workflow",
+      "sourceType": "github"
     }
   },
   "version": 2
