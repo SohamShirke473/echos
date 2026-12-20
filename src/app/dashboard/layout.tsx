@@ -5,12 +5,18 @@ import {
   SidebarProvider,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { getDmChannels } from "@/modules/chat";
+import { getSidebarData } from "@/modules/chat/queries";
 import { WorkspaceHeader, WorkspaceSidebar } from "@/modules/dashboard";
 
 async function DashboardSidebar() {
-  const channels = await getDmChannels();
-  return <WorkspaceSidebar channels={channels} />;
+  const { dms, groups, availableBots } = await getSidebarData();
+  return (
+    <WorkspaceSidebar
+      channels={dms}
+      groups={groups}
+      availableBots={availableBots}
+    />
+  );
 }
 
 export default function DashboardLayout({

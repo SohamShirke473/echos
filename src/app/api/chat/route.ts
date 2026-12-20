@@ -6,13 +6,14 @@ import {
   createUIMessageStreamResponse,
   streamText,
   toUIMessageStream,
-  type UIMessage,
 } from "ai";
 import { eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import { db } from "@/db";
 import { channels, messages } from "@/db/schema";
 import "@/env";
+import { extractMentionedBotIds } from "@/modules/chat/mentions";
+import type { ChatUIMessage } from "@/modules/chat/queries";
 
 export const maxDuration = 60;
 
@@ -23,8 +24,18 @@ const channelIdSchema = z.uuid();
 const chatRequestSchema = z.object({
   id: z.string().optional(),
   channelId: z.string().optional(),
-  messages: z.array(z.custom<UIMessage>()).min(1),
+  messages: z.array(z.custom<ChatUIMessage>()).min(1),
+  mentionedBotIds: z.array(z.uuid()).optional(),
+  responderBotId: z.uuid().optional(),
+  isFinalTurn: z.boolean().optional(),
 });
+
+function getTextFromParts(parts: ChatUIMessage["parts"]): string {
+  return parts
+    .filter((part) => part.type === "text")
+    .map((part) => part.text)
+    .join("");
+}
 
 export async function POST(req: Request) {
   const { userId } = await auth();
@@ -57,18 +68,75 @@ export async function POST(req: Request) {
     },
     with: {
       defaultBot: true,
+      bots: true,
     },
   });
 
-  if (!channel || !channel.defaultBot || channel.defaultBot.isArchived) {
+  if (!channel) {
     return Response.json({ error: "Channel not found" }, { status: 404 });
   }
 
-  const bot = channel.defaultBot;
-  const incomingMessages = parsed.data.messages;
+  const activeBots = channel.bots.filter((bot) => !bot.isArchived);
+  const activeBotMap = new Map(activeBots.map((bot) => [bot.id, bot]));
+
+  let respondingBot =
+    channel.defaultBot && !channel.defaultBot.isArchived
+      ? channel.defaultBot
+      : null;
+
+  if (channel.type === "dm") {
+    if (!respondingBot) {
+      return Response.json({ error: "Channel not found" }, { status: 404 });
+    }
+  } else {
+    if (parsed.data.responderBotId) {
+      const requested = activeBotMap.get(parsed.data.responderBotId) ?? null;
+      if (!requested) {
+        return Response.json(
+          { error: "Requested bot is not in this group" },
+          { status: 400 },
+        );
+      }
+      respondingBot = requested;
+    } else if (parsed.data.mentionedBotIds?.length) {
+      const firstMentioned = parsed.data.mentionedBotIds
+        .map((id) => activeBotMap.get(id))
+        .find((bot) => bot !== undefined);
+      respondingBot = firstMentioned ?? respondingBot ?? activeBots[0] ?? null;
+    } else {
+      respondingBot =
+        (respondingBot && activeBotMap.has(respondingBot.id)
+          ? respondingBot
+          : null) ??
+        activeBots[0] ??
+        null;
+    }
+
+    if (!respondingBot) {
+      return Response.json(
+        { error: "Add at least one active bot to this group to chat" },
+        { status: 400 },
+      );
+    }
+  }
+
+  const incomingMessages = parsed.data.messages.filter(
+    (msg) => !(msg.role === "assistant" && msg.parts.length === 0),
+  );
   const latestMessage = incomingMessages.at(-1);
 
   if (latestMessage && latestMessage.role === "user") {
+    const userText = getTextFromParts(latestMessage.parts);
+    const parsedMentionIds =
+      channel.type === "group"
+        ? extractMentionedBotIds(userText, activeBots)
+        : [];
+    const clientMentionIds = (parsed.data.mentionedBotIds ?? []).filter((id) =>
+      activeBotMap.has(id),
+    );
+    const mentionedBotIds =
+      parsedMentionIds.length > 0 ? parsedMentionIds : clientMentionIds;
+
     await db.transaction(async (tx) => {
       const existing = await tx.query.messages.findFirst({
         where: { id: latestMessage.id },
@@ -95,7 +163,7 @@ export async function POST(req: Request) {
             senderUserId: userId,
             senderBotId: null,
             parts: latestMessage.parts,
-            mentionedBotIds: [],
+            mentionedBotIds,
             metadata: latestMessage.metadata ?? null,
           })
           .onConflictDoNothing();
@@ -108,26 +176,93 @@ export async function POST(req: Request) {
     });
   }
 
-  const modelMessages = await convertToModelMessages(incomingMessages);
+  const botNameById = new Map<string, string>();
+  for (const bot of channel.bots) {
+    botNameById.set(bot.id, bot.name);
+  }
+  if (channel.defaultBot) {
+    botNameById.set(channel.defaultBot.id, channel.defaultBot.name);
+  }
+
+  let instructions = respondingBot.systemPrompt;
+  let messagesForModel: ChatUIMessage[] = incomingMessages;
+
+  if (channel.type === "group") {
+    const otherBots = activeBots.filter((bot) => bot.id !== respondingBot.id);
+    const memberList =
+      otherBots.length > 0
+        ? otherBots.map((bot) => `@${bot.name} (${bot.job})`).join(", ")
+        : "none";
+    const handoffInstruction = parsed.data.isFinalTurn
+      ? "This is the final response in this turn. Wrap up cleanly and do not @mention any other bots."
+      : "You may tag another bot with @BotName only when you genuinely want them to chime in or respond next. Never tag yourself.";
+
+    instructions = [
+      `You are ${respondingBot.name} (${respondingBot.job}) participating in a group chat named "${channel.name ?? "Group"}".`,
+      `Other bots in this group: ${memberList}.`,
+      `${handoffInstruction} Do not prefix your response with your own name.`,
+      "",
+      respondingBot.systemPrompt,
+    ].join("\n");
+
+    messagesForModel = incomingMessages.map((msg) => {
+      if (msg.role !== "assistant") {
+        return msg;
+      }
+
+      const senderBotId = msg.metadata?.senderBotId;
+      if (senderBotId === respondingBot.id) {
+        return msg;
+      }
+
+      const speakerName =
+        (senderBotId ? botNameById.get(senderBotId) : null) ?? "Another bot";
+      const text = getTextFromParts(msg.parts);
+
+      return {
+        ...msg,
+        role: "user",
+        parts: [{ type: "text", text: `[${speakerName}]: ${text}` }],
+      };
+    });
+  }
+
+  const modelMessages = await convertToModelMessages(messagesForModel);
 
   const result = streamText({
     model: google(DEFAULT_MODEL),
-    instructions: bot.systemPrompt,
+    instructions,
     messages: modelMessages,
   });
+
+  const targetBot = respondingBot;
 
   return createUIMessageStreamResponse({
     stream: toUIMessageStream({
       stream: result.stream,
-      originalMessages: incomingMessages,
+      originalMessages: [] as ChatUIMessage[],
       generateMessageId: createIdGenerator({
         prefix: "msg",
         size: 16,
       }),
+      messageMetadata: ({ part }) => {
+        if (part.type === "start") {
+          return { senderBotId: targetBot.id };
+        }
+        return undefined;
+      },
       onEnd: async ({ responseMessage }) => {
         if (!responseMessage || responseMessage.parts.length === 0) {
           return;
         }
+
+        const replyText = getTextFromParts(responseMessage.parts);
+        const botMentionedIds =
+          channel.type === "group"
+            ? extractMentionedBotIds(replyText, activeBots, {
+                excludeBotId: targetBot.id,
+              })
+            : [];
 
         await db.transaction(async (tx) => {
           const [posRow] = await tx
@@ -147,16 +282,23 @@ export async function POST(req: Request) {
               position: nextPosition,
               role: responseMessage.role,
               senderUserId: null,
-              senderBotId: bot.id,
+              senderBotId: targetBot.id,
               parts: responseMessage.parts,
-              mentionedBotIds: [],
-              metadata: responseMessage.metadata ?? null,
+              mentionedBotIds: botMentionedIds,
+              metadata: {
+                ...(responseMessage.metadata ?? {}),
+                senderBotId: targetBot.id,
+              },
             })
             .onConflictDoUpdate({
               target: messages.id,
               set: {
                 parts: responseMessage.parts,
-                metadata: responseMessage.metadata ?? null,
+                mentionedBotIds: botMentionedIds,
+                metadata: {
+                  ...(responseMessage.metadata ?? {}),
+                  senderBotId: targetBot.id,
+                },
               },
             });
 
