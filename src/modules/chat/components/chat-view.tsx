@@ -44,6 +44,7 @@ import type {
   ChatChannelData,
   ChatUIMessage,
 } from "../queries";
+import { BrowserReplayPlayer } from "./browser-replay-player";
 import { ExternalLinkModal } from "./external-link-modal";
 import { GroupAvatar } from "./group-avatar";
 import { ManageGroupDialog } from "./manage-group-dialog";
@@ -98,20 +99,37 @@ function getWebSearchActivity(message: ChatUIMessage): {
       continue;
     }
     const name = getToolName(part);
-    if (name !== "webSearch" && name !== "getWebPageContents") {
+    if (
+      name !== "webSearch" &&
+      name !== "getWebPageContents" &&
+      name !== "browserReadPage" &&
+      name !== "browserScreenshot" &&
+      name !== "runBrowserTask"
+    ) {
       continue;
     }
 
     if (part.state === "output-available") {
-      completed.add(
-        name === "webSearch" ? "Searched the web" : "Read web page",
-      );
+      if (name === "webSearch") completed.add("Searched the web");
+      else if (name === "getWebPageContents" || name === "browserReadPage") {
+        completed.add("Read web page");
+      } else if (name === "browserScreenshot") {
+        completed.add("Captured screenshot");
+      } else if (name === "runBrowserTask") {
+        completed.add("Browsed the web");
+      }
     } else if (
       part.state === "input-streaming" ||
       part.state === "input-available"
     ) {
-      runningLabel =
-        name === "webSearch" ? "Searching the web..." : "Reading web page...";
+      if (name === "webSearch") runningLabel = "Searching the web...";
+      else if (name === "getWebPageContents" || name === "browserReadPage") {
+        runningLabel = "Reading web page...";
+      } else if (name === "browserScreenshot") {
+        runningLabel = "Capturing screenshot...";
+      } else if (name === "runBrowserTask") {
+        runningLabel = "Browsing the web...";
+      }
     }
   }
 
@@ -119,6 +137,105 @@ function getWebSearchActivity(message: ChatUIMessage): {
     runningLabel,
     completedLabels: Array.from(completed),
   };
+}
+
+interface MessageScreenshot {
+  url: string;
+  caption?: string | null;
+  imageDataUrl: string;
+}
+
+function getBrowserScreenshots(message: ChatUIMessage): MessageScreenshot[] {
+  const shots: MessageScreenshot[] = [];
+
+  for (const part of message.parts) {
+    if (!isToolUIPart(part) || part.state !== "output-available") {
+      continue;
+    }
+    const name = getToolName(part);
+    const output = part.output as Record<string, unknown> | null | undefined;
+    if (!output || typeof output !== "object") {
+      continue;
+    }
+
+    if (
+      name === "browserScreenshot" &&
+      typeof output.imageDataUrl === "string" &&
+      output.imageDataUrl.startsWith("data:image/")
+    ) {
+      shots.push({
+        url: typeof output.url === "string" ? output.url : "",
+        caption: typeof output.caption === "string" ? output.caption : null,
+        imageDataUrl: output.imageDataUrl,
+      });
+    } else if (name === "runBrowserTask" && Array.isArray(output.screenshots)) {
+      for (const item of output.screenshots) {
+        if (
+          item &&
+          typeof item === "object" &&
+          typeof (item as Record<string, unknown>).imageDataUrl === "string" &&
+          ((item as Record<string, unknown>).imageDataUrl as string).startsWith(
+            "data:image/",
+          )
+        ) {
+          const rec = item as Record<string, unknown>;
+          shots.push({
+            url: typeof rec.url === "string" ? rec.url : "",
+            caption: typeof rec.caption === "string" ? rec.caption : null,
+            imageDataUrl: rec.imageDataUrl as string,
+          });
+        }
+      }
+    }
+  }
+
+  return shots;
+}
+
+interface MessageBrowserRecording {
+  sessionId: string;
+  recordingToken: string | null;
+  finalUrl?: string | null;
+}
+
+function getBrowserRecordings(
+  message: ChatUIMessage,
+): MessageBrowserRecording[] {
+  const recordings: MessageBrowserRecording[] = [];
+  const seen = new Set<string>();
+
+  for (const part of message.parts) {
+    if (!isToolUIPart(part) || part.state !== "output-available") {
+      continue;
+    }
+    if (getToolName(part) !== "runBrowserTask") {
+      continue;
+    }
+    const output = part.output as Record<string, unknown> | null | undefined;
+    if (
+      output &&
+      typeof output === "object" &&
+      typeof output.sessionId === "string" &&
+      output.sessionId.length > 0 &&
+      !seen.has(output.sessionId)
+    ) {
+      seen.add(output.sessionId);
+      recordings.push({
+        sessionId: output.sessionId,
+        recordingToken:
+          typeof output.recordingToken === "string"
+            ? output.recordingToken
+            : null,
+        finalUrl: typeof output.finalUrl === "string" ? output.finalUrl : null,
+      });
+    }
+  }
+
+  return recordings;
+}
+
+function isSafeHttpUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url);
 }
 
 function AssistantAvatar({ bot }: { bot: ChatBotSummary | null }) {
@@ -615,16 +732,26 @@ export function ChatView({ channel }: ChatViewProps) {
                     const webSearchActivity = isUser
                       ? { runningLabel: null, completedLabels: [] }
                       : getWebSearchActivity(message);
+                    const screenshots = isUser
+                      ? []
+                      : getBrowserScreenshots(message);
+                    const recordings = isUser
+                      ? []
+                      : getBrowserRecordings(message);
                     const isAssistantWaiting =
                       !isUser &&
                       isLastMessage &&
                       (status === "submitted" || status === "streaming") &&
-                      text.length === 0;
+                      text.length === 0 &&
+                      screenshots.length === 0 &&
+                      recordings.length === 0;
 
                     if (
                       !text &&
                       memoryLabels.length === 0 &&
                       webSearchActivity.completedLabels.length === 0 &&
+                      screenshots.length === 0 &&
+                      recordings.length === 0 &&
                       !isAssistantWaiting
                     ) {
                       return null;
@@ -694,6 +821,56 @@ export function ChatView({ channel }: ChatViewProps) {
                                         <Brain className="size-3" />
                                         {label}
                                       </span>
+                                    ))}
+                                  </div>
+                                )}
+                                {recordings.length > 0 && (
+                                  <div className="mb-2 flex flex-col gap-2">
+                                    {recordings.map((rec) => (
+                                      <BrowserReplayPlayer
+                                        key={`${message.id}-rec-${rec.sessionId}`}
+                                        sessionId={rec.sessionId}
+                                        recordingToken={rec.recordingToken}
+                                        finalUrl={rec.finalUrl}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                                {screenshots.length > 0 && (
+                                  <div className="mb-2 flex flex-col gap-2">
+                                    {screenshots.map((shot, shotIndex) => (
+                                      <figure
+                                        key={`${message.id}-shot-${shotIndex}`}
+                                        className="overflow-hidden rounded-xl border border-border/60 bg-muted/30"
+                                      >
+                                        {/* biome-ignore lint/performance/noImgElement: renders inline data:image/jpeg base64 screenshots */}
+                                        <img
+                                          src={shot.imageDataUrl}
+                                          alt={
+                                            shot.caption ||
+                                            `Screenshot of ${shot.url || "web page"}`
+                                          }
+                                          className="max-h-96 w-full object-contain bg-background"
+                                        />
+                                        {(shot.caption || shot.url) && (
+                                          <figcaption className="flex items-center justify-between gap-2 border-t border-border/50 px-3 py-1.5 text-[11px] text-muted-foreground">
+                                            <span className="truncate">
+                                              {shot.caption || shot.url}
+                                            </span>
+                                            {shot.url &&
+                                              isSafeHttpUrl(shot.url) && (
+                                                <a
+                                                  href={shot.url}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  className="shrink-0 underline underline-offset-2 hover:text-foreground"
+                                                >
+                                                  Open
+                                                </a>
+                                              )}
+                                          </figcaption>
+                                        )}
+                                      </figure>
                                     ))}
                                   </div>
                                 )}
