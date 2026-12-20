@@ -14,13 +14,14 @@ import * as z from "zod";
 import { db } from "@/db";
 import { botConnections, channels, connections, messages } from "@/db/schema";
 import "@/env";
+import { createBrowserTools, isBrowserEnabled } from "@/modules/browser";
 import { extractMentionedBotIds } from "@/modules/chat/mentions";
 import type { ChatUIMessage } from "@/modules/chat/queries";
 import { createBotMcpSession } from "@/modules/connections/composio";
 import { createMemoryTools, searchMemoriesForBot } from "@/modules/memories";
 import { createWebSearchTools, isWebSearchEnabled } from "@/modules/search";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const DEFAULT_MODEL = "gemini-3.1-flash-lite";
 
@@ -287,6 +288,20 @@ export async function POST(req: Request) {
     instructions = `${instructions}\n\n${webSearchInstruction}`;
   }
 
+  const browserTools = createBrowserTools({ ownerId: userId });
+  if (isBrowserEnabled()) {
+    const browserInstruction = [
+      "## Headless Browser (Cloudflare + Stagehand)",
+      "You have durable headless browser tools (`browserReadPage`, `browserScreenshot`, `runBrowserTask`) backed by Cloudflare Browser Run and Stagehand.",
+      "- Prefer `webSearch` / `getWebPageContents` for normal web searches and static articles.",
+      "- Use `browserReadPage` when a page requires JavaScript rendering to read cleanly.",
+      "- Use `browserScreenshot` when the user asks to see a screenshot of a URL (it renders the image directly in chat—do not paste raw base64).",
+      "- Use `runBrowserTask` for multi-step interactive tasks (clicking buttons, navigating SPAs, filtering tables, filling public forms, or taking screenshots after interacting with a page).",
+      "- Cite source URLs inline when reporting findings from the browser.",
+    ].join("\n");
+    instructions = `${instructions}\n\n${browserInstruction}`;
+  }
+
   const assignedConnections = await db
     .select({
       id: connections.id,
@@ -362,17 +377,72 @@ export async function POST(req: Request) {
     });
   };
 
-  const modelMessages = await convertToModelMessages(messagesForModel);
+  const sanitizedMessagesForModel: ChatUIMessage[] = messagesForModel.map(
+    (msg) => {
+      if (msg.role !== "assistant") return msg;
+      return {
+        ...msg,
+        parts: msg.parts.map((part) => {
+          if (
+            !("output" in part) ||
+            !part.output ||
+            typeof part.output !== "object"
+          ) {
+            return part;
+          }
+          const out = part.output as Record<string, unknown>;
+          if (
+            typeof out.imageDataUrl !== "string" &&
+            !Array.isArray(out.screenshots) &&
+            typeof out.recordingToken !== "string" &&
+            typeof out.runToken !== "string"
+          ) {
+            return part;
+          }
+          const {
+            imageDataUrl: _img,
+            recordingToken: _recTok,
+            runToken: _runTok,
+            screenshots,
+            ...rest
+          } = out;
+          return {
+            ...part,
+            output: {
+              ...rest,
+              ...(typeof out.imageDataUrl === "string"
+                ? { displayedInChat: true }
+                : {}),
+              ...(Array.isArray(screenshots)
+                ? {
+                    screenshotCount: screenshots.length,
+                    screenshotsDisplayedInChat: screenshots.length > 0,
+                  }
+                : {}),
+            },
+          };
+        }) as ChatUIMessage["parts"],
+      };
+    },
+  );
+
+  const allTools = {
+    ...memoryTools,
+    ...webSearchTools,
+    ...browserTools,
+    ...mcpTools,
+  };
+
+  const modelMessages = await convertToModelMessages(
+    sanitizedMessagesForModel,
+    { tools: allTools },
+  );
 
   const result = streamText({
     model: google(DEFAULT_MODEL),
     instructions,
     messages: modelMessages,
-    tools: {
-      ...memoryTools,
-      ...webSearchTools,
-      ...mcpTools,
-    },
+    tools: allTools,
     stopWhen: isStepCount(assignedConnections.length > 0 ? 10 : 8),
     onFinish: closeMcpClient,
     onAbort: closeMcpClient,
