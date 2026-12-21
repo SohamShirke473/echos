@@ -132,7 +132,7 @@ pnpm install
 docker compose up -d db
 ```
 
-3. Push the database schema:
+3. Apply the database schema (`pnpm db:push` for local development, or `pnpm db:migrate` for fresh migration-based deployments — if your PostgreSQL host does not pre-enable `pgvector`, run `CREATE EXTENSION IF NOT EXISTS vector;` once beforehand):
 
 ```bash
 pnpm db:push
@@ -147,6 +147,29 @@ pnpm dev
 Open `http://localhost:3000`.
 
 > You can also run both the database and production app container via `docker compose up --build`.
+
+## Production Deployment & Workflow Security
+
+When self-hosting with `@workflow/world-postgres` (Docker, VM, or Kubernetes), the Postgres World sets `queueAuthMode: 'skip'` because worker deliveries are sent over loopback (`http://localhost:$PORT` or `WORKFLOW_LOCAL_BASE_URL`). Do **not** add app-level auth middleware on `/.well-known/workflow/*` (middleware that consumes request bodies breaks workflow execution); instead, block external traffic to the queue route at your reverse proxy or ingress:
+
+```nginx
+# Nginx example: allow only loopback deliveries to the workflow queue route
+location = /.well-known/workflow/v1/flow {
+  allow 127.0.0.1;
+  allow ::1;
+  deny all;
+  proxy_pass http://127.0.0.1:3000;
+}
+```
+
+Leave `/.well-known/workflow/v1/webhook/` accessible if you use workflow webhooks. On Vercel deployments, Vercel World manages queue authentication automatically (`src/instrumentation.ts` skips Postgres World startup when `VERCEL` is set).
+
+Recommended production environment variables for `@workflow/world-postgres`:
+
+- `WORKFLOW_POSTGRES_DEPLOYMENT_ID` — Pin in-flight runs to a specific build/commit SHA.
+- `WORKFLOW_POSTGRES_ENCRYPTION_KEYS` — End-to-end encryption keys for workflow run payloads and streams.
+- `WORKFLOW_POSTGRES_JOB_LOCK_STALE_SECONDS=30` — Faster recovery if a worker crashes mid-delivery.
+- Retention (`WORKFLOW_POSTGRES_DATA_RETENTION_DAYS`, `WORKFLOW_POSTGRES_METADATA_RETENTION_DAYS`) is intentionally left unset so all workflow run data and metadata are kept indefinitely (set them only if you later want automatic pruning).
 
 ## Scripts
 
