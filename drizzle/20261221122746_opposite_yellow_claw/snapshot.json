@@ -1,0 +1,43 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d5e26655-b4c9-460a-9ef0-0699eae73c2a",
+  "prevIds": [
+    "720d7b0d-e8df-4525-bfe0-71d557b94f60"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "messages",
+        "messages_channel_id_position_idx"
+      ],
+      "writes": [
+        "s|idx|public.messages_channel_id_position_idx",
+        "n|idx|public.messages_channel_id_position_idx",
+        "e|idx|public.messages_channel_id_position_idx",
+        "n|rel|public.messages_channel_id_position_idx"
+      ],
+      "reads": [
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.messages.channel_id",
+        "n|col|public.messages.position"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "8861826e5ceeed16"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"messages_channel_id_position_idx\"]",
+      "set": {
+        "isUnique": true
+      }
+    }
+  ]
+}

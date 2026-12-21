@@ -2,7 +2,7 @@
 
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies } from "next/headers";
 import * as z from "zod";
 import { db } from "@/db";
 import { botConnections, type Connection, connections } from "@/db/schema";
@@ -16,22 +16,17 @@ import {
   syncWorkspaceConnections,
 } from "./composio";
 import {
+  COMPOSIO_OAUTH_STATE_COOKIE,
+  createOAuthState,
+  resolveCallbackOrigin,
+} from "./oauth";
+import {
   type StartConnectionInput,
   setBotConnectionsSchema,
   startConnectionSchema,
 } from "./schema";
 
 const uuidSchema = z.uuid("Invalid ID");
-
-async function resolveOrigin(): Promise<string> {
-  const hdrs = await headers();
-  const origin = hdrs.get("origin");
-  if (origin) return origin;
-  const host = hdrs.get("x-forwarded-host") ?? hdrs.get("host");
-  const proto = hdrs.get("x-forwarded-proto") ?? "http";
-  if (host) return `${proto}://${host}`;
-  return "http://localhost:3000";
-}
 
 export async function getWorkspaceConnections(options?: {
   sync?: boolean;
@@ -103,8 +98,17 @@ export async function startConnection(
       };
     }
 
-    const origin = await resolveOrigin();
-    const callbackUrl = `${origin}/api/connections/callback`;
+    const origin = await resolveCallbackOrigin();
+    const { state, cookieValue } = createOAuthState(userId);
+    const cookieStore = await cookies();
+    cookieStore.set(COMPOSIO_OAUTH_STATE_COOKIE, cookieValue, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/api/connections/callback",
+      maxAge: 600,
+    });
+    const callbackUrl = `${origin}/api/connections/callback?state=${encodeURIComponent(state)}`;
 
     const result = await initiateToolkitConnection({
       ownerId: userId,

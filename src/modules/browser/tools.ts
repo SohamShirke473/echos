@@ -36,9 +36,11 @@ export function createBrowserTools(options: { ownerId: string }): ToolSet {
           .default(10_000)
           .describe("Maximum number of Markdown characters to return."),
       }),
-      execute: async ({ url, maxCharacters }) => {
+      execute: async ({ url, maxCharacters }, { abortSignal }) => {
         try {
-          return await fetchCloudflareMarkdown(url, maxCharacters);
+          return await fetchCloudflareMarkdown(url, maxCharacters, {
+            signal: abortSignal,
+          });
         } catch (error) {
           console.error("Cloudflare browserReadPage failed:", error);
           return {
@@ -73,11 +75,12 @@ export function createBrowserTools(options: { ownerId: string }): ToolSet {
           .optional()
           .describe("Optional short caption to show below the screenshot."),
       }),
-      execute: async ({ url, fullPage, caption }) => {
+      execute: async ({ url, fullPage, caption }, { abortSignal }) => {
         try {
           const shot = await fetchCloudflareScreenshot(url, {
             fullPage,
             caption,
+            signal: abortSignal,
           });
           return {
             captured: true,
@@ -138,33 +141,66 @@ export function createBrowserTools(options: { ownerId: string }): ToolSet {
           .default(10)
           .describe("Maximum number of durable agent reasoning/tool steps."),
       }),
-      execute: async ({ task, startUrl, maxSteps }) => {
+      execute: async ({ task, startUrl, maxSteps }, { abortSignal }) => {
         try {
+          if (abortSignal?.aborted) {
+            return {
+              runId: null,
+              runToken: null,
+              timedOutInChat: false,
+              summary: "",
+              finalUrl: startUrl ?? null,
+              stepsUsed: 0,
+              sessionId: null,
+              recordingToken: null,
+              screenshots: [],
+              error: "Browser task was aborted.",
+            };
+          }
+
           const run = await start(browserAgentWorkflow, [
             { task, startUrl, maxSteps },
           ]);
           const runToken = signBrowserResourceToken("run", ownerId, run.runId);
 
           let timeoutId: ReturnType<typeof setTimeout> | undefined;
+          let onAbort: (() => void) | undefined;
+          const returnValuePromise = run.returnValue;
+
           const result = await Promise.race([
-            run.returnValue.finally(() => {
-              if (timeoutId) clearTimeout(timeoutId);
-            }),
+            returnValuePromise,
             new Promise<"timeout">((resolve) => {
               timeoutId = setTimeout(
                 () => resolve("timeout"),
                 CHAT_WORKFLOW_WAIT_TIMEOUT_MS,
               );
             }),
-          ]);
+            new Promise<"aborted">((resolve) => {
+              if (!abortSignal) return;
+              if (abortSignal.aborted) {
+                resolve("aborted");
+                return;
+              }
+              onAbort = () => resolve("aborted");
+              abortSignal.addEventListener("abort", onAbort, { once: true });
+            }),
+          ]).finally(() => {
+            if (timeoutId) clearTimeout(timeoutId);
+            if (onAbort && abortSignal) {
+              abortSignal.removeEventListener("abort", onAbort);
+            }
+          });
 
-          if (result === "timeout") {
+          if (result === "timeout" || result === "aborted") {
+            void returnValuePromise.catch(() => {});
             return {
               runId: run.runId,
               runToken,
-              timedOutInChat: true,
+              timedOutInChat: result === "timeout",
               summary:
-                "The browser task is still running in the background and exceeded the chat response wait window. You can ask to retry with fewer steps or a more specific target.",
+                result === "aborted"
+                  ? "The browser task wait was aborted."
+                  : "The browser task is still running in the background and exceeded the chat response wait window. You can ask to retry with fewer steps or a more specific target.",
               finalUrl: startUrl ?? null,
               stepsUsed: 0,
               sessionId: null,

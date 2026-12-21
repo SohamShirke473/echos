@@ -164,9 +164,11 @@ export function ConnectionsDialog({
   useEffect(() => {
     if (!open) return;
 
-    const handleMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      if (event.data?.type === "echos:connection-updated") {
+    const handleConnectionEvent = (payload: unknown) => {
+      if (!payload || typeof payload !== "object") return;
+      const record = payload as { type?: unknown; message?: unknown };
+      if (record.type === "echos:connection-updated") {
+        setActionError(null);
         void queryClient.invalidateQueries({
           queryKey: ["workspace-connections"],
         });
@@ -174,11 +176,36 @@ export function ConnectionsDialog({
           queryKey: ["bot-connections-state"],
         });
         router.refresh();
+      } else if (record.type === "echos:connection-error") {
+        setActionError(
+          typeof record.message === "string"
+            ? record.message
+            : "Connection failed. Please try again.",
+        );
       }
     };
 
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      handleConnectionEvent(event.data);
+    };
+
+    const channel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel("echos:connections")
+        : null;
+
+    if (channel) {
+      channel.onmessage = (event) => {
+        handleConnectionEvent(event.data);
+      };
+    }
+
     window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
+    return () => {
+      window.removeEventListener("message", handleMessage);
+      channel?.close();
+    };
   }, [open, queryClient, router]);
 
   const workspaceConnections = connectionsQuery.data ?? [];
@@ -230,7 +257,7 @@ export function ConnectionsDialog({
         window.open(
           result.data.redirectUrl,
           "composio-connect",
-          "width=560,height=720,noopener=no",
+          "width=560,height=720,noopener,noreferrer",
         );
       }
 

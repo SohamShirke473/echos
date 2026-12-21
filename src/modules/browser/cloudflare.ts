@@ -198,6 +198,7 @@ export async function withCloudflareStagehand<T>(
 export async function fetchCloudflareMarkdown(
   rawUrl: string,
   maxCharacters = MAX_MARKDOWN_CHARS,
+  options?: { signal?: AbortSignal },
 ): Promise<{ url: string; markdown: string; truncated: boolean }> {
   const safeUrl = assertSafeBrowserUrl(rawUrl).toString();
   const { accountId, apiToken } = getCloudflareCredentials();
@@ -215,6 +216,7 @@ export async function fetchCloudflareMarkdown(
         waitUntil: "networkidle2",
       },
     }),
+    signal: options?.signal,
   });
 
   if (!response.ok) {
@@ -262,6 +264,7 @@ export async function fetchCloudflareScreenshot(
   options?: {
     fullPage?: boolean;
     caption?: string;
+    signal?: AbortSignal;
   },
 ): Promise<BrowserScreenshot> {
   const safeUrl = assertSafeBrowserUrl(rawUrl).toString();
@@ -289,6 +292,7 @@ export async function fetchCloudflareScreenshot(
         fullPage: options?.fullPage ?? false,
       },
     }),
+    signal: options?.signal,
   });
 
   if (!response.ok) {

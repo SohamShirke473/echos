@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm";
 import { start } from "workflow/api";
 import { db } from "@/db";
-import { bots, memories } from "@/db/schema";
+import { bots, channels, memories, messages } from "@/db/schema";
 import {
   embedMemoryWorkflow,
   MEMORY_EMBEDDING_DIMENSIONS,
@@ -72,28 +72,77 @@ export async function createMemoryForBot(params: {
   sourceChannelId?: string | null;
   sourceMessageId?: string | null;
 }): Promise<MemoryItem | null> {
-  const [bot] = await db
-    .select({ id: bots.id })
-    .from(bots)
-    .where(and(eq(bots.id, params.botId), eq(bots.ownerId, params.ownerId)))
-    .limit(1);
+  const sourceChannelId = params.sourceChannelId ?? null;
+  const sourceMessageId = params.sourceMessageId ?? null;
 
-  if (!bot) {
-    return null;
-  }
+  const created = await db.transaction(async (tx) => {
+    const [bot] = await tx
+      .select({ id: bots.id })
+      .from(bots)
+      .where(and(eq(bots.id, params.botId), eq(bots.ownerId, params.ownerId)))
+      .limit(1);
 
-  const [created] = await db
-    .insert(memories)
-    .values({
-      ownerId: params.ownerId,
-      botId: params.botId,
-      content: params.content,
-      category: params.category,
-      sourceChannelId: params.sourceChannelId ?? null,
-      sourceMessageId: params.sourceMessageId ?? null,
-      embedding: null,
-    })
-    .returning(memoryItemSelect);
+    if (!bot) {
+      return null;
+    }
+
+    if (sourceChannelId !== null) {
+      const [channel] = await tx
+        .select({ id: channels.id })
+        .from(channels)
+        .where(
+          and(
+            eq(channels.id, sourceChannelId),
+            eq(channels.ownerId, params.ownerId),
+          ),
+        )
+        .limit(1);
+
+      if (!channel) {
+        return null;
+      }
+    }
+
+    if (sourceMessageId !== null) {
+      const messageWhere =
+        sourceChannelId !== null
+          ? and(
+              eq(messages.id, sourceMessageId),
+              eq(channels.ownerId, params.ownerId),
+              eq(messages.channelId, sourceChannelId),
+            )
+          : and(
+              eq(messages.id, sourceMessageId),
+              eq(channels.ownerId, params.ownerId),
+            );
+
+      const [message] = await tx
+        .select({ id: messages.id })
+        .from(messages)
+        .innerJoin(channels, eq(messages.channelId, channels.id))
+        .where(messageWhere)
+        .limit(1);
+
+      if (!message) {
+        return null;
+      }
+    }
+
+    const [inserted] = await tx
+      .insert(memories)
+      .values({
+        ownerId: params.ownerId,
+        botId: params.botId,
+        content: params.content,
+        category: params.category,
+        sourceChannelId,
+        sourceMessageId,
+        embedding: null,
+      })
+      .returning(memoryItemSelect);
+
+    return inserted ?? null;
+  });
 
   if (!created) {
     return null;

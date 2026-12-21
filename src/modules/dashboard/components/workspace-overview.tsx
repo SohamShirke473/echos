@@ -10,7 +10,6 @@ import {
   Pencil,
   Plug,
   Plus,
-  Sparkles,
   Trash2,
   Users,
 } from "lucide-react";
@@ -263,7 +262,7 @@ export function WorkspaceOverview({
         {/* Minimal Notion-like Editorial Header */}
         <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div className="space-y-2">
-            <h1 className="font-serif text-3xl font-normal tracking-[-0.02em] text-foreground sm:text-4xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               Workspace
             </h1>
 
@@ -429,7 +428,7 @@ export function WorkspaceOverview({
                   size={52}
                   className="mb-4 rounded-2xl shadow-xs"
                 />
-                <h3 className="font-serif text-2xl font-normal tracking-tight text-foreground">
+                <h3 className="text-lg font-semibold tracking-tight text-foreground">
                   Create your first bot
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
@@ -598,9 +597,8 @@ export function WorkspaceOverview({
         {/* Quiet Starter Templates (shown when < 3 active bots) */}
         {activeBots.length < 3 && (
           <section className="space-y-3 pt-2">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Sparkles className="size-3.5" />
-              <span>Templates</span>
+            <div className="text-xs font-medium text-muted-foreground">
+              Templates
             </div>
 
             <div className="grid gap-2.5 sm:grid-cols-3">

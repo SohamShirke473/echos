@@ -9,13 +9,17 @@ import {
   streamText,
   toUIMessageStream,
 } from "ai";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import * as z from "zod";
 import { db } from "@/db";
 import { botConnections, channels, connections, messages } from "@/db/schema";
 import "@/env";
 import { createBrowserTools, isBrowserEnabled } from "@/modules/browser";
-import { type ChatUIMessage, extractMentionedBotIds } from "@/modules/chat";
+import {
+  type ChatMessageMetadata,
+  type ChatUIMessage,
+  extractMentionedBotIds,
+} from "@/modules/chat";
 import { createBotMcpSession } from "@/modules/connections/server";
 import {
   createMemoryTools,
@@ -29,10 +33,39 @@ const DEFAULT_MODEL = "gemini-3.1-flash-lite";
 
 const channelIdSchema = z.uuid();
 
+const generateMessageId = createIdGenerator({
+  prefix: "msg",
+  size: 16,
+});
+
+const incomingTextPartSchema = z.object({
+  type: z.literal("text"),
+  text: z.string().max(32_000),
+});
+
+const incomingUserMessageSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1)
+    .max(128)
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
+  role: z.literal("user"),
+  parts: z.array(incomingTextPartSchema).min(1).max(20),
+});
+
+const incomingMessageEnvelopeSchema = z
+  .object({
+    role: z.enum(["user", "assistant", "system"]),
+    parts: z.array(z.unknown()).max(200),
+  })
+  .passthrough();
+
 const chatRequestSchema = z.object({
   id: z.string().optional(),
   channelId: z.string().optional(),
-  messages: z.array(z.custom<ChatUIMessage>()).min(1),
+  messages: z.array(incomingMessageEnvelopeSchema).min(1).max(500),
   mentionedBotIds: z.array(z.uuid()).optional(),
   responderBotId: z.uuid().optional(),
   isFinalTurn: z.boolean().optional(),
@@ -128,13 +161,22 @@ export async function POST(req: Request) {
     }
   }
 
-  const incomingMessages = parsed.data.messages.filter(
+  const nonEmptyIncoming = parsed.data.messages.filter(
     (msg) => !(msg.role === "assistant" && msg.parts.length === 0),
   );
-  const latestMessage = incomingMessages.at(-1);
+  const latestIncoming = nonEmptyIncoming.at(-1);
 
-  if (latestMessage && latestMessage.role === "user") {
-    const userText = getTextFromParts(latestMessage.parts);
+  if (latestIncoming?.role === "user") {
+    const parsedUser = incomingUserMessageSchema.safeParse(latestIncoming);
+    if (!parsedUser.success) {
+      return Response.json({ error: "Invalid user message" }, { status: 400 });
+    }
+
+    const userText = getTextFromParts(parsedUser.data.parts);
+    if (!userText.trim()) {
+      return Response.json({ error: "Invalid user message" }, { status: 400 });
+    }
+
     const parsedMentionIds =
       channel.type === "group"
         ? extractMentionedBotIds(userText, activeBots)
@@ -146,42 +188,92 @@ export async function POST(req: Request) {
       parsedMentionIds.length > 0 ? parsedMentionIds : clientMentionIds;
 
     await db.transaction(async (tx) => {
-      const existing = await tx.query.messages.findFirst({
-        where: { id: latestMessage.id },
-        columns: { id: true },
-      });
+      await tx
+        .select({ id: channels.id })
+        .from(channels)
+        .where(eq(channels.id, channel.id))
+        .for("update");
 
-      if (!existing) {
-        const [posRow] = await tx
-          .select({
-            maxPos: sql<number>`coalesce(max(${messages.position}), -1)`,
+      const requestedId = parsedUser.data.id;
+      const existing = requestedId
+        ? await tx.query.messages.findFirst({
+            where: { id: requestedId },
+            columns: { id: true, channelId: true },
           })
-          .from(messages)
-          .where(eq(messages.channelId, channel.id));
+        : null;
 
-        const nextPosition = Number(posRow?.maxPos ?? -1) + 1;
-
-        await tx
-          .insert(messages)
-          .values({
-            id: latestMessage.id,
-            channelId: channel.id,
-            position: nextPosition,
-            role: "user",
-            senderUserId: userId,
-            senderBotId: null,
-            parts: latestMessage.parts,
-            mentionedBotIds,
-            metadata: latestMessage.metadata ?? null,
-          })
-          .onConflictDoNothing();
-
-        await tx
-          .update(channels)
-          .set({ updatedAt: new Date() })
-          .where(eq(channels.id, channel.id));
+      if (existing?.channelId === channel.id) {
+        return;
       }
+
+      const messageId =
+        requestedId && !existing ? requestedId : generateMessageId();
+
+      const [posRow] = await tx
+        .select({
+          maxPos: sql<number>`coalesce(max(${messages.position}), -1)`,
+        })
+        .from(messages)
+        .where(eq(messages.channelId, channel.id));
+
+      const nextPosition = Number(posRow?.maxPos ?? -1) + 1;
+
+      await tx
+        .insert(messages)
+        .values({
+          id: messageId,
+          channelId: channel.id,
+          position: nextPosition,
+          role: "user",
+          senderUserId: userId,
+          senderBotId: null,
+          parts: parsedUser.data.parts,
+          mentionedBotIds,
+          metadata: null,
+        })
+        .onConflictDoNothing();
+
+      await tx
+        .update(channels)
+        .set({ updatedAt: new Date() })
+        .where(eq(channels.id, channel.id));
     });
+  }
+
+  const storedRows = await db
+    .select({
+      id: messages.id,
+      role: messages.role,
+      parts: messages.parts,
+      senderBotId: messages.senderBotId,
+      metadata: messages.metadata,
+    })
+    .from(messages)
+    .where(eq(messages.channelId, channel.id))
+    .orderBy(asc(messages.position));
+
+  const authoritativeMessages: ChatUIMessage[] = storedRows.map((row) => {
+    const existingMeta =
+      row.metadata && typeof row.metadata === "object"
+        ? (row.metadata as ChatMessageMetadata)
+        : {};
+
+    return {
+      id: row.id,
+      role: row.role,
+      parts: row.parts,
+      metadata: {
+        ...existingMeta,
+        ...(row.senderBotId ? { senderBotId: row.senderBotId } : {}),
+      },
+    };
+  });
+
+  if (authoritativeMessages.length === 0) {
+    return Response.json(
+      { error: "No messages to respond to" },
+      { status: 400 },
+    );
   }
 
   const botNameById = new Map<string, string>();
@@ -193,7 +285,7 @@ export async function POST(req: Request) {
   }
 
   let instructions = respondingBot.systemPrompt;
-  let messagesForModel: ChatUIMessage[] = incomingMessages;
+  let messagesForModel: ChatUIMessage[] = authoritativeMessages;
 
   if (channel.type === "group") {
     const otherBots = activeBots.filter((bot) => bot.id !== respondingBot.id);
@@ -213,7 +305,7 @@ export async function POST(req: Request) {
       respondingBot.systemPrompt,
     ].join("\n");
 
-    messagesForModel = incomingMessages.map((msg) => {
+    messagesForModel = authoritativeMessages.map((msg) => {
       if (msg.role !== "assistant") {
         return msg;
       }
@@ -235,7 +327,7 @@ export async function POST(req: Request) {
     });
   }
 
-  const latestUserMessage = [...incomingMessages]
+  const latestUserMessage = [...authoritativeMessages]
     .reverse()
     .find((msg) => msg.role === "user");
   const latestUserText = latestUserMessage
@@ -270,10 +362,12 @@ export async function POST(req: Request) {
     memoryLines,
     "",
     "You have memory tools (`saveMemory`, `updateMemory`, `deleteMemory`, `searchMemories`).",
-    "- Save durable facts, preferences, goals, standing instructions, project context, or decisions.",
-    "- If an existing memory above changed or can be refined, call `updateMemory` with its `id` instead of creating a duplicate.",
-    "- Call `deleteMemory` if a saved memory is outdated or the user asks you to forget it.",
-    "- Do not save transient chitchat or one-off questions.",
+    "- **Be proactive—do NOT wait for the user to ask you to remember.** Whenever the user explains something or shares useful context (how their project/system/workflow works, domain rules or concepts they explain, tech stack, preferences, goals, standing instructions, personal background, or decisions), immediately call `saveMemory` in the background during your turn.",
+    "- If the user explains multiple distinct facts or concepts in one message, save each as its own concise, self-contained memory.",
+    "- If new information refines, clarifies, or supersedes a memory listed above, proactively call `updateMemory` with its `id` instead of creating a duplicate.",
+    "- Call `deleteMemory` if a saved memory is contradicted/outdated or the user asks you to forget it.",
+    "- Save silently as part of answering—do not announce 'I saved that to memory' in your reply unless the user explicitly asked you to remember it.",
+    "- Skip saving only for pure greetings, acknowledgments, or one-off questions that reveal no reusable context.",
   ].join("\n");
 
   instructions = `${instructions}\n\n${memoryInstruction}`;
@@ -330,8 +424,24 @@ export async function POST(req: Request) {
 
   let mcpClient: MCPClient | null = null;
   let mcpTools: Awaited<ReturnType<MCPClient["tools"]>> = {};
+  let mcpClosed = false;
 
-  if (assignedConnections.length > 0) {
+  const onRequestAbort = () => {
+    void closeMcpClient();
+  };
+
+  const closeMcpClient = async () => {
+    req.signal.removeEventListener("abort", onRequestAbort);
+    if (mcpClosed || !mcpClient) return;
+    mcpClosed = true;
+    await mcpClient.close().catch((error) => {
+      console.error("Failed to close MCP client:", error);
+    });
+  };
+
+  req.signal.addEventListener("abort", onRequestAbort, { once: true });
+
+  if (assignedConnections.length > 0 && !req.signal.aborted) {
     try {
       const mcpSession = await createBotMcpSession({
         ownerId: userId,
@@ -344,6 +454,10 @@ export async function POST(req: Request) {
           url: mcpSession.mcpUrl,
           headers: mcpSession.mcpHeaders,
           redirect: "error",
+        },
+        initializationOptions: {
+          timeout: 10_000,
+          signal: req.signal,
         },
       });
 
@@ -363,21 +477,10 @@ export async function POST(req: Request) {
       ].join("\n");
     } catch (error) {
       console.error("Failed to initialize Composio MCP client for bot:", error);
-      if (mcpClient) {
-        await mcpClient.close().catch(() => {});
-        mcpClient = null;
-      }
+      await closeMcpClient();
+      mcpClient = null;
     }
   }
-
-  let mcpClosed = false;
-  const closeMcpClient = async () => {
-    if (mcpClosed || !mcpClient) return;
-    mcpClosed = true;
-    await mcpClient.close().catch((error) => {
-      console.error("Failed to close MCP client:", error);
-    });
-  };
 
   const sanitizedMessagesForModel: ChatUIMessage[] = messagesForModel.map(
     (msg) => {
@@ -429,101 +532,110 @@ export async function POST(req: Request) {
   );
 
   const allTools = {
+    ...mcpTools,
     ...memoryTools,
     ...webSearchTools,
     ...browserTools,
-    ...mcpTools,
   };
 
-  const modelMessages = await convertToModelMessages(
-    sanitizedMessagesForModel,
-    { tools: allTools },
-  );
+  try {
+    const modelMessages = await convertToModelMessages(
+      sanitizedMessagesForModel,
+      { tools: allTools },
+    );
 
-  const result = streamText({
-    model: google(DEFAULT_MODEL),
-    instructions,
-    messages: modelMessages,
-    tools: allTools,
-    stopWhen: isStepCount(assignedConnections.length > 0 ? 10 : 8),
-    onFinish: closeMcpClient,
-    onAbort: closeMcpClient,
-    onError: closeMcpClient,
-  });
+    const result = streamText({
+      model: google(DEFAULT_MODEL),
+      instructions,
+      messages: modelMessages,
+      tools: allTools,
+      stopWhen: isStepCount(assignedConnections.length > 0 ? 10 : 8),
+      abortSignal: req.signal,
+      onEnd: closeMcpClient,
+      onAbort: closeMcpClient,
+      onError: closeMcpClient,
+    });
 
-  const targetBot = respondingBot;
+    const targetBot = respondingBot;
 
-  return createUIMessageStreamResponse({
-    stream: toUIMessageStream({
-      stream: result.stream,
-      originalMessages: [] as ChatUIMessage[],
-      generateMessageId: createIdGenerator({
-        prefix: "msg",
-        size: 16,
-      }),
-      messageMetadata: ({ part }) => {
-        if (part.type === "start") {
-          return { senderBotId: targetBot.id };
-        }
-        return undefined;
-      },
-      onEnd: async ({ responseMessage }) => {
-        if (!responseMessage || responseMessage.parts.length === 0) {
-          return;
-        }
+    return createUIMessageStreamResponse({
+      stream: toUIMessageStream({
+        stream: result.stream,
+        originalMessages: [] as ChatUIMessage[],
+        generateMessageId,
+        messageMetadata: ({ part }) => {
+          if (part.type === "start") {
+            return { senderBotId: targetBot.id };
+          }
+          return undefined;
+        },
+        onEnd: async ({ responseMessage }) => {
+          if (!responseMessage || responseMessage.parts.length === 0) {
+            return;
+          }
 
-        const replyText = getTextFromParts(responseMessage.parts);
-        const botMentionedIds =
-          channel.type === "group"
-            ? extractMentionedBotIds(replyText, activeBots, {
-                excludeBotId: targetBot.id,
+          const replyText = getTextFromParts(responseMessage.parts);
+          const botMentionedIds =
+            channel.type === "group"
+              ? extractMentionedBotIds(replyText, activeBots, {
+                  excludeBotId: targetBot.id,
+                })
+              : [];
+
+          await db.transaction(async (tx) => {
+            await tx
+              .select({ id: channels.id })
+              .from(channels)
+              .where(eq(channels.id, channel.id))
+              .for("update");
+
+            const [posRow] = await tx
+              .select({
+                maxPos: sql<number>`coalesce(max(${messages.position}), -1)`,
               })
-            : [];
+              .from(messages)
+              .where(eq(messages.channelId, channel.id));
 
-        await db.transaction(async (tx) => {
-          const [posRow] = await tx
-            .select({
-              maxPos: sql<number>`coalesce(max(${messages.position}), -1)`,
-            })
-            .from(messages)
-            .where(eq(messages.channelId, channel.id));
+            const nextPosition = Number(posRow?.maxPos ?? -1) + 1;
 
-          const nextPosition = Number(posRow?.maxPos ?? -1) + 1;
-
-          await tx
-            .insert(messages)
-            .values({
-              id: responseMessage.id,
-              channelId: channel.id,
-              position: nextPosition,
-              role: responseMessage.role,
-              senderUserId: null,
-              senderBotId: targetBot.id,
-              parts: responseMessage.parts,
-              mentionedBotIds: botMentionedIds,
-              metadata: {
-                ...(responseMessage.metadata ?? {}),
+            await tx
+              .insert(messages)
+              .values({
+                id: responseMessage.id,
+                channelId: channel.id,
+                position: nextPosition,
+                role: responseMessage.role,
+                senderUserId: null,
                 senderBotId: targetBot.id,
-              },
-            })
-            .onConflictDoUpdate({
-              target: messages.id,
-              set: {
                 parts: responseMessage.parts,
                 mentionedBotIds: botMentionedIds,
                 metadata: {
                   ...(responseMessage.metadata ?? {}),
                   senderBotId: targetBot.id,
                 },
-              },
-            });
+              })
+              .onConflictDoUpdate({
+                target: messages.id,
+                set: {
+                  parts: responseMessage.parts,
+                  mentionedBotIds: botMentionedIds,
+                  metadata: {
+                    ...(responseMessage.metadata ?? {}),
+                    senderBotId: targetBot.id,
+                  },
+                },
+              });
 
-          await tx
-            .update(channels)
-            .set({ updatedAt: new Date() })
-            .where(eq(channels.id, channel.id));
-        });
-      },
-    }),
-  });
+            await tx
+              .update(channels)
+              .set({ updatedAt: new Date() })
+              .where(eq(channels.id, channel.id));
+          });
+        },
+      }),
+    });
+  } catch (error) {
+    await closeMcpClient();
+    throw error;
+  }
 }

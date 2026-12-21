@@ -19,6 +19,14 @@ import {
 } from "./service";
 import type { MemoryItem } from "./types";
 
+function toActionError(error: unknown, fallback: string): string {
+  console.error(fallback, error);
+  if (error instanceof Error && error.message === "Unauthorized") {
+    return "Unauthorized";
+  }
+  return fallback;
+}
+
 export async function getBotMemories(
   botId: string,
 ): Promise<ActionResult<MemoryItem[]>> {
@@ -38,7 +46,7 @@ export async function getBotMemories(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load memories",
+      error: toActionError(error, "Failed to load memories"),
     };
   }
 }
@@ -61,8 +69,6 @@ export async function createMemory(
       botId: parsed.data.botId,
       content: parsed.data.content,
       category: parsed.data.category,
-      sourceChannelId: parsed.data.sourceChannelId ?? null,
-      sourceMessageId: parsed.data.sourceMessageId ?? null,
     });
 
     if (!created) {
@@ -74,7 +80,7 @@ export async function createMemory(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to create memory",
+      error: toActionError(error, "Failed to create memory"),
     };
   }
 }
@@ -114,7 +120,7 @@ export async function updateMemory(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to update memory",
+      error: toActionError(error, "Failed to update memory"),
     };
   }
 }
@@ -143,7 +149,7 @@ export async function deleteMemory(
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to delete memory",
+      error: toActionError(error, "Failed to delete memory"),
     };
   }
 }

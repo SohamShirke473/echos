@@ -1,11 +1,11 @@
 import type { UIMessage } from "ai";
 import {
-  index,
   integer,
   jsonb,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { bots } from "./bots";
@@ -35,7 +35,7 @@ export const messages = pgTable(
       .defaultNow(),
   },
   (table) => [
-    index("messages_channel_id_position_idx").on(
+    uniqueIndex("messages_channel_id_position_idx").on(
       table.channelId,
       table.position,
     ),

@@ -25,8 +25,6 @@ export const createMemorySchema = z.object({
     .min(1, "Memory content is required")
     .max(2000, "Memory content must be 2000 characters or fewer"),
   category: memoryCategorySchema.default("fact"),
-  sourceChannelId: z.uuid().nullable().optional(),
-  sourceMessageId: z.string().min(1).nullable().optional(),
 });
 
 export const updateMemorySchema = z
