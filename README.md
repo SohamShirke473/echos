@@ -100,6 +100,7 @@ Create a `.env` file in the project root (validated at startup by `src/env.ts`):
 ```env
 # Required
 DATABASE_URL=postgresql://postgres:password@localhost:5432/echos
+APP_URL=https://your-domain.com # Required in production for Composio OAuth callbacks
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
 NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
@@ -212,5 +213,4 @@ src/
   workflows/
     browser-agent/      Durable Stagehand + Cloudflare browser agent workflow and steps
     embed-memory.ts     Durable vector embedding workflow for bot memories
-    health-check.ts     Workflow health-check probe
 ```
