@@ -6,6 +6,7 @@ import {
   createIdGenerator,
   createUIMessageStreamResponse,
   isStepCount,
+  isToolUIPart,
   streamText,
   toUIMessageStream,
 } from "ai";
@@ -76,6 +77,43 @@ function getTextFromParts(parts: ChatUIMessage["parts"]): string {
     .filter((part) => part.type === "text")
     .map((part) => part.text)
     .join("");
+}
+
+function getSafeChatErrorMessage(error: unknown): string {
+  if (error && typeof error === "object") {
+    const statusCode =
+      "statusCode" in error && typeof error.statusCode === "number"
+        ? error.statusCode
+        : "status" in error && typeof error.status === "number"
+          ? error.status
+          : undefined;
+
+    if (statusCode === 429) {
+      return "Rate limit reached. Please wait a moment and try again.";
+    }
+    if (statusCode === 503 || statusCode === 502 || statusCode === 504) {
+      return "The AI service is temporarily unavailable. Please try again.";
+    }
+    if (statusCode === 401 || statusCode === 403) {
+      return "AI provider authentication failed. Check server API key configuration.";
+    }
+    if (statusCode === 404) {
+      return `Model "${DEFAULT_MODEL}" was not found or is unavailable.`;
+    }
+  }
+
+  if (error instanceof Error && error.message.trim().length > 0) {
+    const msg = error.message.trim();
+    if (/quota|rate limit|resource_exhausted/i.test(msg)) {
+      return "Rate limit or quota reached. Please wait a moment and try again.";
+    }
+    if (/timeout|timed out|aborted/i.test(msg)) {
+      return "The request timed out. Please try again.";
+    }
+    return msg.slice(0, 240);
+  }
+
+  return "An error occurred while generating a response.";
 }
 
 export async function POST(req: Request) {
@@ -391,7 +429,7 @@ export async function POST(req: Request) {
       "You have durable headless browser tools (`browserReadPage`, `browserScreenshot`, `runBrowserTask`) backed by Cloudflare Browser Run and Stagehand.",
       "- Prefer `webSearch` / `getWebPageContents` for normal web searches and static articles.",
       "- Use `browserReadPage` when a page requires JavaScript rendering to read cleanly.",
-      "- Use `browserScreenshot` when the user asks to see a screenshot of a URL (it renders the image directly in chat—do not paste raw base64).",
+      "- Use `browserScreenshot` when the user asks to see a screenshot of a URL (it renders the image directly in chat—do not paste raw base64 or embed markdown images `![...](url)` pointing to webpage URLs).",
       "- Use `runBrowserTask` for multi-step interactive tasks (clicking buttons, navigating SPAs, filtering tables, filling public forms, or taking screenshots after interacting with a page).",
       "- Cite source URLs inline when reporting findings from the browser.",
     ].join("\n");
@@ -482,54 +520,65 @@ export async function POST(req: Request) {
     }
   }
 
-  const sanitizedMessagesForModel: ChatUIMessage[] = messagesForModel.map(
-    (msg) => {
+  const COMPLETED_TOOL_STATES = new Set([
+    "output-available",
+    "output-error",
+    "output-denied",
+  ]);
+
+  const sanitizedMessagesForModel: ChatUIMessage[] = messagesForModel
+    .map((msg) => {
       if (msg.role !== "assistant") return msg;
       return {
         ...msg,
-        parts: msg.parts.map((part) => {
-          if (
-            !("output" in part) ||
-            !part.output ||
-            typeof part.output !== "object"
-          ) {
-            return part;
-          }
-          const out = part.output as Record<string, unknown>;
-          if (
-            typeof out.imageDataUrl !== "string" &&
-            !Array.isArray(out.screenshots) &&
-            typeof out.recordingToken !== "string" &&
-            typeof out.runToken !== "string"
-          ) {
-            return part;
-          }
-          const {
-            imageDataUrl: _img,
-            recordingToken: _recTok,
-            runToken: _runTok,
-            screenshots,
-            ...rest
-          } = out;
-          return {
-            ...part,
-            output: {
-              ...rest,
-              ...(typeof out.imageDataUrl === "string"
-                ? { displayedInChat: true }
-                : {}),
-              ...(Array.isArray(screenshots)
-                ? {
-                    screenshotCount: screenshots.length,
-                    screenshotsDisplayedInChat: screenshots.length > 0,
-                  }
-                : {}),
-            },
-          };
-        }) as ChatUIMessage["parts"],
+        parts: msg.parts
+          .filter(
+            (part) =>
+              !isToolUIPart(part) || COMPLETED_TOOL_STATES.has(part.state),
+          )
+          .map((part) => {
+            if (
+              !("output" in part) ||
+              !part.output ||
+              typeof part.output !== "object"
+            ) {
+              return part;
+            }
+            const out = part.output as Record<string, unknown>;
+            if (
+              typeof out.imageDataUrl !== "string" &&
+              !Array.isArray(out.screenshots) &&
+              typeof out.recordingToken !== "string" &&
+              typeof out.runToken !== "string"
+            ) {
+              return part;
+            }
+            const {
+              imageDataUrl: _img,
+              recordingToken: _recTok,
+              runToken: _runTok,
+              screenshots,
+              ...rest
+            } = out;
+            return {
+              ...part,
+              output: {
+                ...rest,
+                ...(typeof out.imageDataUrl === "string"
+                  ? { displayedInChat: true }
+                  : {}),
+                ...(Array.isArray(screenshots)
+                  ? {
+                      screenshotCount: screenshots.length,
+                      screenshotsDisplayedInChat: screenshots.length > 0,
+                    }
+                  : {}),
+              },
+            };
+          }) as ChatUIMessage["parts"],
       };
-    },
-  );
+    })
+    .filter((msg) => !(msg.role === "assistant" && msg.parts.length === 0));
 
   const allTools = {
     ...mcpTools,
@@ -544,6 +593,8 @@ export async function POST(req: Request) {
       { tools: allTools },
     );
 
+    const targetBot = respondingBot;
+
     const result = streamText({
       model: google(DEFAULT_MODEL),
       instructions,
@@ -553,16 +604,32 @@ export async function POST(req: Request) {
       abortSignal: req.signal,
       onEnd: closeMcpClient,
       onAbort: closeMcpClient,
-      onError: closeMcpClient,
+      onError: async ({ error }) => {
+        console.error("Chat streamText error:", {
+          channelId: channel.id,
+          botId: targetBot.id,
+          model: DEFAULT_MODEL,
+          error,
+        });
+        await closeMcpClient();
+      },
     });
-
-    const targetBot = respondingBot;
 
     return createUIMessageStreamResponse({
       stream: toUIMessageStream({
         stream: result.stream,
         originalMessages: [] as ChatUIMessage[],
         generateMessageId,
+        redactToolErrors: false,
+        onError: (error) => {
+          console.error("Chat UI message stream error:", {
+            channelId: channel.id,
+            botId: targetBot.id,
+            model: DEFAULT_MODEL,
+            error,
+          });
+          return getSafeChatErrorMessage(error);
+        },
         messageMetadata: ({ part }) => {
           if (part.type === "start") {
             return { senderBotId: targetBot.id };
@@ -574,7 +641,15 @@ export async function POST(req: Request) {
             return;
           }
 
-          const replyText = getTextFromParts(responseMessage.parts);
+          const persistableParts = responseMessage.parts.filter(
+            (part) =>
+              !isToolUIPart(part) || COMPLETED_TOOL_STATES.has(part.state),
+          );
+          if (persistableParts.length === 0) {
+            return;
+          }
+
+          const replyText = getTextFromParts(persistableParts);
           const botMentionedIds =
             channel.type === "group"
               ? extractMentionedBotIds(replyText, activeBots, {
@@ -607,7 +682,7 @@ export async function POST(req: Request) {
                 role: responseMessage.role,
                 senderUserId: null,
                 senderBotId: targetBot.id,
-                parts: responseMessage.parts,
+                parts: persistableParts,
                 mentionedBotIds: botMentionedIds,
                 metadata: {
                   ...(responseMessage.metadata ?? {}),
@@ -617,7 +692,7 @@ export async function POST(req: Request) {
               .onConflictDoUpdate({
                 target: messages.id,
                 set: {
-                  parts: responseMessage.parts,
+                  parts: persistableParts,
                   mentionedBotIds: botMentionedIds,
                   metadata: {
                     ...(responseMessage.metadata ?? {}),
