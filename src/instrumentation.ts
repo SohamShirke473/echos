@@ -1,5 +1,5 @@
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "edge" && !process.env.VERCEL) {
+  if (process.env.NEXT_RUNTIME === "nodejs" && !process.env.VERCEL) {
     const { join } = await import("node:path");
     const { sql } = await import("drizzle-orm");
     const { migrate } = await import("drizzle-orm/node-postgres/migrator");

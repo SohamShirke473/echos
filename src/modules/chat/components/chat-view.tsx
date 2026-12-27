@@ -8,14 +8,26 @@ import {
   Bot as BotIcon,
   Brain,
   Globe,
+  History,
+  MessageSquarePlus,
   Settings2,
   Square,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { type LinkSafetyConfig, Streamdown } from "streamdown";
 import { Badge } from "@/components/ui/badge";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Message,
   MessageAvatar,
@@ -34,6 +46,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { BotAvatar, UpdateBotDialog } from "@/modules/bots";
 import { BotMemoriesDialog } from "@/modules/memories";
+import { createChatSession } from "../actions";
 import {
   type ActiveMentionQuery,
   extractMentionedBotIds,
@@ -258,10 +271,12 @@ function AssistantAvatar({ bot }: { bot: ChatBotSummary | null }) {
 }
 
 export function ChatView({ channel }: ChatViewProps) {
+  const router = useRouter();
   const isGroup = channel.type === "group";
   const hasActiveBots = channel.bots.length > 0;
 
   const [input, setInput] = useState("");
+  const [creatingSession, setCreatingSession] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [memoriesOpen, setMemoriesOpen] = useState(false);
   const [botSettingsOpen, setBotSettingsOpen] = useState(false);
@@ -292,16 +307,47 @@ export function ChatView({ channel }: ChatViewProps) {
     () =>
       new DefaultChatTransport({
         api: "/api/chat",
-        body: {
-          channelId: channel.id,
+        prepareSendMessagesRequest({ messages: outgoingMessages, body }) {
+          const payload = (body ?? {}) as Record<string, unknown>;
+          const lastMessage = outgoingMessages.at(-1);
+          const isBotHandoff =
+            Boolean(payload.responderBotId) && lastMessage?.role !== "user";
+
+          return {
+            body: {
+              ...payload,
+              channelId: channel.id,
+              ...(channel.activeSessionId
+                ? { sessionId: channel.activeSessionId }
+                : {}),
+              ...(lastMessage && !isBotHandoff ? { message: lastMessage } : {}),
+            },
+          };
         },
       }),
-    [channel.id],
+    [channel.id, channel.activeSessionId],
   );
+
+  const handleNewSession = async () => {
+    if (creatingSession) return;
+    setCreatingSession(true);
+    try {
+      const result = await createChatSession(channel.id);
+      if (result.success) {
+        router.push(
+          `/dashboard/chat/${channel.id}?sessionId=${result.data.id}`,
+        );
+      }
+    } finally {
+      setCreatingSession(false);
+    }
+  };
 
   const { messages, setMessages, sendMessage, status, stop, error } =
     useChat<ChatUIMessage>({
-      id: channel.id,
+      id: channel.activeSessionId
+        ? `${channel.id}:${channel.activeSessionId}`
+        : channel.id,
       messages: channel.messages,
       transport,
       onFinish: ({ message, isAbort, isError }) => {
@@ -631,41 +677,117 @@ export function ChatView({ channel }: ChatViewProps) {
             </p>
           </div>
 
-          {isGroup ? (
+          <div className="flex items-center gap-1">
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Chat sessions"
+                    title="Chat sessions"
+                  />
+                }
+              >
+                <History className="size-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Sessions</DropdownMenuLabel>
+                  <DropdownMenuItem
+                    disabled={creatingSession}
+                    onClick={() => void handleNewSession()}
+                  >
+                    <MessageSquarePlus className="size-4" />
+                    <span>New chat session</span>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+                {channel.sessions.length > 0 && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                      {channel.sessions.map((session) => (
+                        <DropdownMenuItem
+                          key={session.id}
+                          onClick={() =>
+                            router.push(
+                              `/dashboard/chat/${channel.id}?sessionId=${session.id}`,
+                            )
+                          }
+                        >
+                          <div className="flex min-w-0 flex-1 flex-col">
+                            <span
+                              className={`truncate text-xs ${
+                                session.id === channel.activeSessionId
+                                  ? "font-semibold"
+                                  : "font-normal"
+                              }`}
+                            >
+                              {session.title ?? "New chat"}
+                            </span>
+                            {session.hasSummary && (
+                              <span className="text-[11px] text-muted-foreground">
+                                Compacted context
+                              </span>
+                            )}
+                          </div>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuGroup>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              onClick={() => setManageOpen(true)}
-              aria-label="Group settings"
-              title="Group settings"
+              disabled={creatingSession}
+              onClick={() => void handleNewSession()}
+              aria-label="New chat session"
+              title="New chat session"
             >
-              <Settings2 className="size-4" />
+              <MessageSquarePlus className="size-4" />
             </Button>
-          ) : channel.bot ? (
-            <div className="flex items-center gap-1">
+
+            {isGroup ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                onClick={() => setMemoriesOpen(true)}
-                aria-label="Bot memories"
-                title="Bot memories"
-              >
-                <Brain className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => setBotSettingsOpen(true)}
-                aria-label="Bot settings"
-                title="Bot settings"
+                onClick={() => setManageOpen(true)}
+                aria-label="Group settings"
+                title="Group settings"
               >
                 <Settings2 className="size-4" />
               </Button>
-            </div>
-          ) : null}
+            ) : channel.bot ? (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setMemoriesOpen(true)}
+                  aria-label="Bot memories"
+                  title="Bot memories"
+                >
+                  <Brain className="size-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setBotSettingsOpen(true)}
+                  aria-label="Bot settings"
+                  title="Bot settings"
+                >
+                  <Settings2 className="size-4" />
+                </Button>
+              </>
+            ) : null}
+          </div>
         </header>
 
         <MessageScrollerProvider autoScroll>

@@ -7,18 +7,34 @@ import { getChatByChannelId } from "@/modules/chat/server";
 
 async function ChatPageContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ channelId: string }>;
+  searchParams: Promise<{ sessionId?: string | string[] }>;
 }) {
-  const { channelId } = await params;
+  const [{ channelId }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const rawSessionId = Array.isArray(resolvedSearchParams.sessionId)
+    ? resolvedSearchParams.sessionId[0]
+    : resolvedSearchParams.sessionId;
+
   await auth.protect();
-  const channel = await getChatByChannelId(channelId);
+  const channel = await getChatByChannelId(channelId, {
+    sessionId: rawSessionId,
+  });
 
   if (!channel) {
     notFound();
   }
 
-  return <ChatView channel={channel} />;
+  return (
+    <ChatView
+      key={`${channel.id}:${channel.activeSessionId ?? "default"}`}
+      channel={channel}
+    />
+  );
 }
 
 function ChatPageSkeleton() {
@@ -41,10 +57,11 @@ function ChatPageSkeleton() {
 
 export default function ChatPage({
   params,
+  searchParams,
 }: PageProps<"/dashboard/chat/[channelId]">) {
   return (
     <Suspense fallback={<ChatPageSkeleton />}>
-      <ChatPageContent params={params} />
+      <ChatPageContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

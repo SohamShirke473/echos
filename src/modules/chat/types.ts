@@ -49,11 +49,23 @@ export interface SidebarData {
   }>;
 }
 
+export interface ChatSessionSummary {
+  id: string;
+  title: string | null;
+  hasSummary: boolean;
+  lastInputTokens: number;
+  updatedAt: Date;
+}
+
 export interface ChatChannelData {
   id: string;
   type: "dm" | "group";
   name: string | null;
   defaultBotId: string | null;
+  activeSessionId: string | null;
+  sessions: ChatSessionSummary[];
+  hasOlderMessages: boolean;
+  hasCompactedSummary: boolean;
   bot: ChatBotSummary | null;
   bots: ChatBotSummary[];
   /** Lookup map including bots that previously sent messages even if removed from the group */

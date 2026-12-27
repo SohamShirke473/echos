@@ -1,4 +1,5 @@
 export {
+  createChatSession,
   createGroupChannel,
   deleteGroupChannel,
   updateGroupChannel,
@@ -29,6 +30,7 @@ export type {
   ChatBotSummary,
   ChatChannelData,
   ChatMessageMetadata,
+  ChatSessionSummary,
   ChatUIMessage,
   DmChannelItem,
   GroupChannelItem,
