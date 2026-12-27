@@ -2,10 +2,13 @@ export { type Bot, bots, type NewBot } from "./bots";
 export {
   type Channel,
   type ChannelBot,
+  type ChatSession,
   channelBots,
   channels,
+  chatSessions,
   type NewChannel,
   type NewChannelBot,
+  type NewChatSession,
 } from "./channels";
 export {
   type BotConnection,

@@ -1,19 +1,22 @@
 import "server-only";
 
 import { auth } from "@clerk/nextjs/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import * as z from "zod";
 import { db } from "@/db";
-import { bots, channels } from "@/db/schema";
+import { bots, channels, chatSessions, messages } from "@/db/schema";
 import type {
   ChatBotSummary,
   ChatChannelData,
   ChatMessageMetadata,
+  ChatSessionSummary,
   ChatUIMessage,
   DmChannelItem,
   GroupChannelItem,
   SidebarData,
 } from "./types";
+
+const INITIAL_MESSAGE_PAGE_SIZE = 50;
 
 const channelIdSchema = z.uuid();
 
@@ -21,6 +24,7 @@ export type {
   ChatBotSummary,
   ChatChannelData,
   ChatMessageMetadata,
+  ChatSessionSummary,
   ChatUIMessage,
   DmChannelItem,
   GroupChannelItem,
@@ -120,6 +124,7 @@ export async function getSidebarData(): Promise<SidebarData> {
 
 export async function getChatByChannelId(
   channelId: string,
+  options?: { sessionId?: string },
 ): Promise<ChatChannelData | null> {
   const { userId } = await auth();
   if (!userId) {
@@ -131,36 +136,51 @@ export async function getChatByChannelId(
     return null;
   }
 
-  const [channel, availableBots] = await Promise.all([
-    db.query.channels.findFirst({
-      where: {
-        id: parsedId.data,
-        ownerId: userId,
-      },
-      with: {
-        defaultBot: true,
-        bots: true,
-        messages: {
-          orderBy: {
-            position: "asc",
-          },
-          with: {
-            senderBot: true,
-          },
+  const parsedSessionId = options?.sessionId
+    ? channelIdSchema.safeParse(options.sessionId)
+    : null;
+
+  const [channel, availableBots, sessionRows, oldestSessionRows] =
+    await Promise.all([
+      db.query.channels.findFirst({
+        where: {
+          id: parsedId.data,
+          ownerId: userId,
         },
-      },
-    }),
-    db
-      .select({
-        id: bots.id,
-        name: bots.name,
-        job: bots.job,
-        avatarSeed: bots.avatarSeed,
-      })
-      .from(bots)
-      .where(and(eq(bots.ownerId, userId), eq(bots.isArchived, false)))
-      .orderBy(desc(bots.createdAt)),
-  ]);
+        with: {
+          defaultBot: true,
+          bots: true,
+        },
+      }),
+      db
+        .select({
+          id: bots.id,
+          name: bots.name,
+          job: bots.job,
+          avatarSeed: bots.avatarSeed,
+        })
+        .from(bots)
+        .where(and(eq(bots.ownerId, userId), eq(bots.isArchived, false)))
+        .orderBy(desc(bots.createdAt)),
+      db
+        .select({
+          id: chatSessions.id,
+          title: chatSessions.title,
+          compactedSummary: chatSessions.compactedSummary,
+          lastInputTokens: chatSessions.lastInputTokens,
+          updatedAt: chatSessions.updatedAt,
+        })
+        .from(chatSessions)
+        .where(eq(chatSessions.channelId, parsedId.data))
+        .orderBy(desc(chatSessions.updatedAt))
+        .limit(30),
+      db
+        .select({ id: chatSessions.id })
+        .from(chatSessions)
+        .where(eq(chatSessions.channelId, parsedId.data))
+        .orderBy(asc(chatSessions.createdAt))
+        .limit(1),
+    ]);
 
   if (!channel) {
     return null;
@@ -171,6 +191,52 @@ export async function getChatByChannelId(
       return null;
     }
   }
+
+  const requestedSession = parsedSessionId?.success
+    ? sessionRows.find((s) => s.id === parsedSessionId.data)
+    : undefined;
+  const activeSession = requestedSession ?? sessionRows[0] ?? null;
+  const includeLegacyMessages =
+    Boolean(activeSession) && oldestSessionRows[0]?.id === activeSession?.id;
+
+  const messageWhere = activeSession
+    ? and(
+        eq(messages.channelId, channel.id),
+        includeLegacyMessages
+          ? or(
+              eq(messages.sessionId, activeSession.id),
+              isNull(messages.sessionId),
+            )
+          : eq(messages.sessionId, activeSession.id),
+      )
+    : eq(messages.channelId, channel.id);
+
+  // Single query returning session-scoped messages with their historical senderBot info
+  const messageRows = await db
+    .select({
+      id: messages.id,
+      role: messages.role,
+      parts: messages.parts,
+      senderBotId: messages.senderBotId,
+      metadata: messages.metadata,
+      position: messages.position,
+      senderBot: {
+        id: bots.id,
+        name: bots.name,
+        job: bots.job,
+        description: bots.description,
+        systemPrompt: bots.systemPrompt,
+        avatarSeed: bots.avatarSeed,
+      },
+    })
+    .from(messages)
+    .leftJoin(bots, eq(messages.senderBotId, bots.id))
+    .where(messageWhere)
+    .orderBy(desc(messages.position))
+    .limit(INITIAL_MESSAGE_PAGE_SIZE + 1);
+
+  const hasOlderMessages = messageRows.length > INITIAL_MESSAGE_PAGE_SIZE;
+  const pageRows = messageRows.slice(0, INITIAL_MESSAGE_PAGE_SIZE).reverse();
 
   const toSummary = (b: {
     id: string;
@@ -204,13 +270,13 @@ export async function getChatByChannelId(
   if (defaultBotSummary) {
     botLookup[defaultBotSummary.id] = defaultBotSummary;
   }
-  for (const msg of channel.messages) {
-    if (msg.senderBot && !botLookup[msg.senderBot.id]) {
+  for (const msg of messageRows) {
+    if (msg.senderBot?.id && !botLookup[msg.senderBot.id]) {
       botLookup[msg.senderBot.id] = toSummary(msg.senderBot);
     }
   }
 
-  const initialMessages: ChatUIMessage[] = channel.messages.map((row) => {
+  const initialMessages: ChatUIMessage[] = pageRows.map((row) => {
     const existingMeta =
       row.metadata && typeof row.metadata === "object"
         ? (row.metadata as ChatMessageMetadata)
@@ -227,11 +293,23 @@ export async function getChatByChannelId(
     };
   });
 
+  const sessions: ChatSessionSummary[] = sessionRows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    hasSummary: Boolean(row.compactedSummary),
+    lastInputTokens: row.lastInputTokens,
+    updatedAt: row.updatedAt,
+  }));
+
   return {
     id: channel.id,
     type: channel.type,
     name: channel.name,
     defaultBotId: defaultBotSummary?.id ?? null,
+    activeSessionId: activeSession?.id ?? null,
+    sessions,
+    hasOlderMessages,
+    hasCompactedSummary: Boolean(activeSession?.compactedSummary),
     bot: defaultBotSummary,
     bots:
       channel.type === "dm" && defaultBotSummary

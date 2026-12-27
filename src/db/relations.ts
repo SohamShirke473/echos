@@ -49,9 +49,23 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.channels.id,
       to: r.messages.channelId,
     }),
+    sessions: r.many.chatSessions({
+      from: r.channels.id,
+      to: r.chatSessions.channelId,
+    }),
     memories: r.many.memories({
       from: r.channels.id,
       to: r.memories.sourceChannelId,
+    }),
+  },
+  chatSessions: {
+    channel: r.one.channels({
+      from: r.chatSessions.channelId,
+      to: r.channels.id,
+    }),
+    messages: r.many.messages({
+      from: r.chatSessions.id,
+      to: r.messages.sessionId,
     }),
   },
   channelBots: {
@@ -68,6 +82,10 @@ export const relations = defineRelations(schema, (r) => ({
     channel: r.one.channels({
       from: r.messages.channelId,
       to: r.channels.id,
+    }),
+    session: r.one.chatSessions({
+      from: r.messages.sessionId,
+      to: r.chatSessions.id,
     }),
     senderBot: r.one.bots({
       from: r.messages.senderBotId,

@@ -4,7 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db";
-import { bots, channelBots, channels } from "@/db/schema";
+import { bots, channelBots, channels, chatSessions } from "@/db/schema";
 import type { ActionResult } from "@/lib/action-result";
 import { requireUserId } from "@/lib/auth";
 import {
@@ -230,6 +230,50 @@ export async function deleteGroupChannel(
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to delete group",
+    };
+  }
+}
+
+export async function createChatSession(
+  channelId: string,
+  title?: string,
+): Promise<ActionResult<{ id: string }>> {
+  try {
+    const userId = await requireUserId();
+    const parsedId = channelIdSchema.safeParse(channelId);
+    if (!parsedId.success) {
+      return { success: false, error: "Invalid channel ID" };
+    }
+
+    const [owned] = await db
+      .select({ id: channels.id })
+      .from(channels)
+      .where(and(eq(channels.id, parsedId.data), eq(channels.ownerId, userId)))
+      .limit(1);
+
+    if (!owned) {
+      return { success: false, error: "Channel not found" };
+    }
+
+    const [created] = await db
+      .insert(chatSessions)
+      .values({
+        channelId: owned.id,
+        title: title?.trim() || null,
+      })
+      .returning({ id: chatSessions.id });
+
+    if (!created) {
+      return { success: false, error: "Failed to create session" };
+    }
+
+    revalidatePath(`/dashboard/chat/${owned.id}`);
+    return { success: true, data: created };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to create session",
     };
   }
 }
